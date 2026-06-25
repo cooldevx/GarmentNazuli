@@ -41,11 +41,7 @@ Garment Nazuli adalah aplikasi *Learning Management System* (LMS) interaktif yan
 5. **Menjalankan Aplikasi**
    - Buka Terminal / Command Prompt.
    - Arahkan ke folder proyek ini (contoh: `cd "d:\! Coolyeah\MediaBaru"`).
-   - Jalankan server bawaan PHP dengan perintah:
-     ```bash
-     php -S localhost:8000
-     ```
-   - Buka browser dan akses: `http://localhost:8000/public/login.php`
+   - Buka browser dan akses: `http://localhost/MediaBaru`
 
 ---
 
