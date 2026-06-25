@@ -1,0 +1,191 @@
+/* ============================================
+   GARMENT NAZULI - Dark Mode Styles
+   ============================================ */
+
+[data-theme="dark"] {
+    --bg-primary: #0F0A1A;
+    --bg-secondary: #1A1025;
+    --bg-tertiary: #241733;
+    --bg-card: #1E1430;
+    --bg-sidebar: linear-gradient(180deg, #2D1B4E 0%, #1A1025 50%, #0F0A1A 100%);
+    --bg-navbar: rgba(30, 20, 48, 0.9);
+    --bg-input: #241733;
+    --bg-hover: #2D1B4E;
+
+    --text-primary: #F3E8FF;
+    --text-secondary: #D8B4FE;
+    --text-tertiary: #A78BFA;
+    --text-muted: #7C6A9B;
+    --text-inverse: #0F0A1A;
+
+    --border-color: #3D2A5E;
+    --border-light: #2D1B4E;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.4);
+    --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.5);
+    --shadow-purple: 0 4px 14px rgba(124, 58, 237, 0.3);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3);
+
+    --gradient-card: linear-gradient(145deg, #1E1430 0%, #241733 100%);
+    --gradient-glass: linear-gradient(135deg, rgba(30, 20, 48, 0.9), rgba(30, 20, 48, 0.6));
+
+    --gray-50: #1A1025;
+    --gray-100: #241733;
+    --gray-200: #2D1B4E;
+    --gray-300: #3D2A5E;
+    --gray-400: #7C6A9B;
+    --gray-500: #A78BFA;
+    --gray-600: #C4B5FD;
+    --gray-700: #DDD6FE;
+    --gray-800: #EDE9FE;
+    --gray-900: #F5F3FF;
+}
+
+[data-theme="dark"] body {
+    color-scheme: dark;
+}
+
+[data-theme="dark"] .sidebar {
+    background: var(--bg-sidebar);
+    border-right-color: var(--border-color);
+}
+
+[data-theme="dark"] .navbar {
+    background: var(--bg-navbar);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .stat-card {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .form-control {
+    background: var(--bg-input);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .form-control:focus {
+    border-color: var(--primary-500);
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+}
+
+[data-theme="dark"] table thead th {
+    background: var(--bg-tertiary);
+    color: var(--text-tertiary);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] table tbody td {
+    color: var(--text-secondary);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] table tbody tr:hover {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+    background: var(--bg-hover);
+    border-color: var(--primary-400);
+}
+
+[data-theme="dark"] .modal {
+    background: var(--bg-card);
+}
+
+[data-theme="dark"] .modal-header,
+[data-theme="dark"] .modal-footer {
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .card-header,
+[data-theme="dark"] .card-footer {
+    border-color: var(--border-color);
+    background: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .pagination a {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .pagination a:hover {
+    background: var(--bg-hover);
+    color: var(--primary-400);
+}
+
+[data-theme="dark"] select.form-control {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23A78BFA' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] .progress {
+    background: var(--gray-200);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: var(--gray-400);
+}
+
+[data-theme="dark"] .avatar {
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .skeleton {
+    background: linear-gradient(90deg, var(--gray-200) 25%, var(--gray-300) 50%, var(--gray-200) 75%);
+    background-size: 200% 100%;
+}
+
+/* Dark mode toggle button styling */
+.theme-toggle {
+    position: relative;
+    width: 52px;
+    height: 28px;
+    background: var(--gray-300);
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: background var(--transition-normal);
+}
+
+.theme-toggle::after {
+    content: '☀️';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: transform var(--transition-normal);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+[data-theme="dark"] .theme-toggle {
+    background: var(--primary-700);
+}
+
+[data-theme="dark"] .theme-toggle::after {
+    content: '🌙';
+    transform: translateX(24px);
+}
