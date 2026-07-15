@@ -25,6 +25,17 @@ class PatternCalculation {
             ]
         );
     }
+
+    public static function update($id, $data) {
+        return Database::update(
+            "UPDATE pattern_calculations SET pattern_type = ?, pattern_name = ?, measurements = ?, results = ?, notes = ? WHERE id = ?",
+            [
+                $data['pattern_type'], $data['pattern_name'] ?? null,
+                json_encode($data['measurements']), json_encode($data['results'] ?? []),
+                $data['notes'] ?? null, $id
+            ]
+        );
+    }
     
     public static function delete($id) {
         return Database::delete("DELETE FROM pattern_calculations WHERE id = ?", [$id]);

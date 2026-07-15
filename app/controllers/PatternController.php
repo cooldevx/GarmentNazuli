@@ -34,17 +34,40 @@ class PatternController {
         }
         
         $patternType = sanitize($data['pattern_type']);
-        $measurements = json_encode($data['measurements']); // Save as JSON string
-        $results = json_encode($data['results']); // Save as JSON string
+        $patternName = isset($data['pattern_name']) ? sanitize($data['pattern_name']) : null;
+        $measurements = $data['measurements']; // Let the Model encode it
+        $results = $data['results']; // Let the Model encode it
         
-        $id = PatternCalculation::create([
-            'user_id' => $user['id'],
-            'pattern_type' => $patternType,
-            'measurements' => $measurements,
-            'results' => $results
-        ]);
+        if (isset($data['id']) && !empty($data['id'])) {
+            $id = (int)$data['id'];
+            
+            // Check ownership
+            $existing = PatternCalculation::find($id);
+            if (!$existing || $existing['user_id'] != $user['id']) {
+                echo json_encode(['success' => false, 'message' => 'Unauthorized or not found']);
+                return;
+            }
+            
+            // Execute update, ignore if 0 rows affected (meaning no changes were made)
+            PatternCalculation::update($id, [
+                'pattern_type' => $patternType,
+                'pattern_name' => $patternName,
+                'measurements' => $measurements,
+                'results' => $results
+            ]);
+            $success = true;
+        } else {
+            $id = PatternCalculation::create([
+                'user_id' => $user['id'],
+                'pattern_type' => $patternType,
+                'pattern_name' => $patternName,
+                'measurements' => $measurements,
+                'results' => $results
+            ]);
+            $success = $id ? true : false;
+        }
         
-        if ($id) {
+        if ($success) {
             echo json_encode(['success' => true, 'message' => 'Perhitungan berhasil disimpan', 'id' => $id]);
         } else {
             echo json_encode(['success' => false, 'message' => 'Gagal menyimpan ke database']);
@@ -125,7 +148,7 @@ class PatternController {
         }
         
         $user = currentUser();
-        if ($user['role'] !== 'admin' && $practice['user_id'] !== $user['id']) {
+        if ($practice['user_id'] !== $user['id']) {
             setFlash('danger', 'Anda tidak memiliki akses.');
             redirectBack();
         }

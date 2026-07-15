@@ -32,8 +32,8 @@ ob_start();
 ?>
 
 <div class="mb-4">
-    <h2 style="margin-bottom: 8px;">Kuis & Evaluasi Belajar</h2>
-    <p class="text-muted m-0">Kerjakan kuis untuk mengukur pemahaman Anda dan pertahankan streak belajar!</p>
+    <h2 style="margin-bottom: 8px;">🎮 Kuis Mini Game</h2>
+    <p class="text-muted m-0">Jawab soal sambil bermain game seru! Kendalikan karakter dan pilih jawaban yang benar.</p>
 </div>
 
 <!-- Tabs -->
@@ -78,25 +78,28 @@ ob_start();
                         $canAttempt = !$hasPassed && ($maxAttempts <= 0 || $currentAttempts < $maxAttempts);
                         ?>
                         
-                        <div style="display: flex; gap: 16px; align-items: center; border-top: 1px solid var(--border-light); padding-top: 16px;">
-                            <div style="flex: 1;">
-                                <div class="text-xs text-muted">Jumlah Soal</div>
-                                <div class="font-medium"><?= $q['question_count'] ?> Soal Pilihan Ganda</div>
-                                <div class="text-xs text-muted mt-1">
-                                    Percobaan: <?= $currentAttempts ?>/<?= $maxAttempts > 0 ? $maxAttempts : '∞' ?>
+                        <div style="border-top: 1px solid var(--border-light); padding-top: 16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                                <div>
+                                    <div class="text-xs text-muted">Jumlah Soal</div>
+                                    <div class="font-medium"><?= $q['question_count'] ?> Soal</div>
                                 </div>
-                                <?php if ($hasPassed): ?>
-                                    <div class="text-xs text-success mt-1 font-bold"><i class='bx bx-check-circle'></i> Anda telah lulus</div>
-                                <?php endif; ?>
+                                <div class="text-right">
+                                    <div class="text-xs text-muted">Percobaan</div>
+                                    <div class="font-medium"><?= $currentAttempts ?>/<?= $maxAttempts > 0 ? $maxAttempts : '∞' ?></div>
+                                </div>
                             </div>
+                            <?php if ($hasPassed): ?>
+                                <div class="text-xs text-success mb-2 font-bold"><i class='bx bx-check-circle'></i> Anda telah lulus kuis ini</div>
+                            <?php endif; ?>
                             <?php if ($canAttempt): ?>
-                                <a href="<?= APP_URL ?>/public/quiz/take.php?id=<?= $q['id'] ?>" class="btn btn-primary">
-                                    Mulai Kuis <i class='bx bx-right-arrow-alt'></i>
+                                <a href="<?= APP_URL ?>/public/quiz/game.php?id=<?= $q['id'] ?>" class="btn btn-primary" style="width:100%; justify-content:center; background: linear-gradient(135deg,#6cf,#38bdf8); border:none; font-weight:800; font-size:15px;">
+                                    🎮 Main Game!
                                 </a>
                             <?php elseif ($hasPassed): ?>
-                                <button class="btn btn-success" disabled style="opacity: 0.7;" title="Anda telah lulus kuis ini" disabled>Sudah Lulus</button>
+                                <button class="btn btn-success" disabled style="width:100%; justify-content:center; opacity:0.7;">✅ Sudah Lulus</button>
                             <?php else: ?>
-                                <button class="btn btn-secondary" disabled style="opacity: 0.6;" title="Anda telah mencapai batas percobaan" disabled>Batas Percobaan Tercapai</button>
+                                <button class="btn btn-secondary" disabled style="width:100%; justify-content:center; opacity:0.6;">Batas Percobaan Tercapai</button>
                             <?php endif; ?>
                         </div>
                     </div>

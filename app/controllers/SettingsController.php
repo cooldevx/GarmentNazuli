@@ -14,8 +14,8 @@ class SettingsController {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') return;
         
         $user = currentUser();
-        if ($user['role'] !== 'admin') {
-            setFlash('danger', 'Hanya admin yang dapat mengubah pengaturan.');
+        if ($user['role'] !== 'teacher') {
+            setFlash('danger', 'Hanya guru yang dapat mengubah pengaturan.');
             redirectBack();
         }
         

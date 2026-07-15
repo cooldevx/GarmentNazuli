@@ -94,6 +94,29 @@ $extraCss = "
     .q-dot.active { border-color: var(--primary-500); color: var(--primary-600); }
     .q-dot.answered { background: var(--primary-500); color: white; border-color: var(--primary-500); }
     
+    /* Drag and Drop Styles */
+    .dd-container {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0;
+    }
+    .dd-images, .dd-answers {
+        background: var(--bg-secondary); border: 2px dashed var(--border-light); border-radius: var(--radius-md);
+        padding: 16px; min-height: 200px; display: flex; flex-wrap: wrap; gap: 12px; align-content: flex-start;
+    }
+    .dd-item {
+        background: var(--bg-card); border: 2px solid var(--border-light); border-radius: var(--radius-md); padding: 12px;
+        cursor: grab; display: flex; align-items: center; gap: 8px; user-select: none;
+    }
+    .dd-item:active { cursor: grabbing; }
+    .dd-item.dragging { opacity: 0.5; transform: scale(1.05); }
+    .dd-item img { max-width: 80px; max-height: 80px; border-radius: 4px; }
+    .dd-item .label { font-weight: 600; }
+    .dd-dropzone {
+        min-height: 60px; border: 2px dashed var(--primary-300); border-radius: var(--radius-md);
+        padding: 8px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; transition: all 0.2s;
+    }
+    .dd-dropzone.highlight { border-color: var(--primary-500); background: rgba(124, 58, 237, 0.05); }
+    .dd-dropzone .placeholder { color: var(--text-muted); font-size: 14px; }
+    
     /* Layout override to hide sidebar */
     .sidebar { display: none !important; }
     .main-content { margin-left: 0 !important; }
@@ -125,27 +148,178 @@ ob_start();
     <form action="" method="POST" id="quiz-form">
         <?= csrfField() ?>
         
-        <?php foreach ($questions as $index => $q): ?>
-            <div class="question-card <?= $index === 0 ? 'active' : '' ?>" id="q-card-<?= $index ?>">
+        <?php foreach ($questions as $index => $q): 
+            $questionType = $q['question_type'] ?? 'multiple_choice';
+            $questionData = json_decode($q['question_data'] ?? '', true);
+        ?>
+            <div class="question-card <?= $index === 0 ? 'active' : '' ?>" id="q-card-<?= $index ?>" data-question-id="<?= $q['id'] ?>" data-question-type="<?= $questionType ?>">
                 <div class="q-text"><?= htmlspecialchars($q['question_text']) ?></div>
+                <?php if (!empty($q['question_image'])): ?>
+                    <div style="margin-bottom: 24px;">
+                        <img src="<?= htmlspecialchars($q['question_image']) ?>" alt="Gambar Pertanyaan" style="max-width: 100%; border-radius: var(--radius-md);">
+                    </div>
+                <?php endif; ?>
                 
-                <div class="options">
-                    <?php 
-                    $options = [
-                        'A' => $q['option_a'],
-                        'B' => $q['option_b'],
-                        'C' => $q['option_c'],
-                        'D' => $q['option_d']
-                    ];
-                    foreach ($options as $letter => $text): 
+                <?php if ($questionType === 'drag_and_drop'): ?>
+                    <div class="dd-container" id="dd-<?= $index ?>">
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:8px;">Gambar (Seret ke kolom pasangan)</label>
+                            <div class="dd-images" id="dd-images-<?= $index ?>">
+                                <?php 
+                                // Create list of images with original index
+                                $imageItems = [];
+                                if (is_array($questionData)) {
+                                    foreach ($questionData as $pairIdx => $pair) {
+                                        if (!empty($pair['image'])) {
+                                            $imageItems[] = ['pairIdx' => $pairIdx, 'image' => $pair['image']];
+                                        }
+                                    }
+                                }
+                                // Shuffle images
+                                shuffle($imageItems);
+                                foreach ($imageItems as $item): 
+                                ?>
+                                    <div class="dd-item" draggable="true" data-pair-idx="<?= $item['pairIdx'] ?>" data-type="image">
+                                        <img src="<?= htmlspecialchars($item['image']) ?>" alt="Gambar" style="max-width:100%;">
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label" style="display:block; margin-bottom:8px;">Jawaban (Seret ke kolom pasangan)</label>
+                            <div class="dd-answers" id="dd-answers-<?= $index ?>">
+                                <?php 
+                                $answerItems = [];
+                                if (is_array($questionData)) {
+                                    foreach ($questionData as $pairIdx => $pair) {
+                                        if (!empty($pair['answer'])) {
+                                            $answerItems[] = ['pairIdx' => $pairIdx, 'answer' => $pair['answer']];
+                                        }
+                                    }
+                                }
+                                shuffle($answerItems);
+                                foreach ($answerItems as $item): 
+                                ?>
+                                    <div class="dd-item" draggable="true" data-pair-idx="<?= $item['pairIdx'] ?>" data-type="answer">
+                                        <span class="label"><?= htmlspecialchars($item['answer']) ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Drop zones for pairs -->
+                    <div style="margin-top:16px;">
+                        <label class="form-label">Pasangkan Gambar dan Jawaban</label>
+                        <div id="dd-dropzones-<?= $index ?>" class="dd-pair-zones">
+                            <?php if (is_array($questionData)): ?>
+                                <?php foreach ($questionData as $pairIdx => $pair): ?>
+                                    <div class="dd-pair-zone" id="dd-pair-zone-<?= $index ?>-<?= $pairIdx ?>" style="display:flex; gap:12px; margin-bottom:12px; border:2px dashed #e0e0e0; padding:12px; border-radius:8px;">
+                                        <div class="dd-dropzone" id="dd-dropzone-image-<?= $index ?>-<?= $pairIdx ?>" data-dropzone="<?= $pairIdx ?>" data-type="image" style="flex:1; border:1px dashed #ccc; min-height:80px; display:flex; align-items:center; justify-content:center; border-radius:4px; background:#f9f9f9;">
+                                            <span class="placeholder">Letakkan Gambar</span>
+                                        </div>
+                                        <span style="align-self:center; font-weight:bold;600;">↔️</span>
+                                        <div class="dd-dropzone" id="dd-dropzone-answer-<?= $index ?>-<?= $pairIdx ?>" data-dropzone="<?= $pairIdx ?>" data-type="answer" style="flex:1; border:1px dashed #ccc; min-height:80px; display:flex; align-items:center; justify-content:center; border-radius:4px; background:#f9f9f9;">
+                                            <span class="placeholder">Letakkan Jawaban</span>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <input type="hidden" name="answers[<?= $q['id'] ?>]" id="dd-answer-<?= $q['id'] ?>" value="">
+                <?php elseif ($questionType === 'dropdown'): ?>
+                    <div class="form-group">
+                        <label class="form-label">Pilih Jawaban</label>
+                        <select name="answers[<?= $q['id'] ?>]" class="form-control" style="padding: 14px; font-size: 16px;" onchange="markAnswered(<?= $index ?>)" required>
+                            <option value="">-- Pilih Jawaban --</option>
+                            <?php
+                            $ddOptions = ['A' => $q['option_a'], 'B' => $q['option_b'], 'C' => $q['option_c'], 'D' => $q['option_d']];
+                            foreach ($ddOptions as $letter => $text):
+                                if (empty($text)) continue;
+                            ?>
+                                <option value="<?= $letter ?>"><?= htmlspecialchars($text) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php elseif ($questionType === 'categorize'): ?>
+                    <?php
+                        $catData = is_array($questionData) ? $questionData : [];
+                        $categories = $catData['categories'] ?? [];
+                        $catItems = $catData['items'] ?? [];
                     ?>
-                        <input type="radio" name="answers[<?= $q['id'] ?>]" id="opt_<?= $q['id'] ?>_<?= $letter ?>" value="<?= $letter ?>" class="option-input" onchange="markAnswered(<?= $index ?>)">
-                        <label for="opt_<?= $q['id'] ?>_<?= $letter ?>" class="option-label">
-                            <span class="opt-letter"><?= $letter ?></span>
-                            <span class="opt-text"><?= htmlspecialchars($text) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
+                    <div class="flex-col gap-3">
+                        <?php foreach ($catItems as $itemIdx => $item): ?>
+                            <div style="display:flex; align-items:center; gap:16px; padding:14px 16px; border:1px solid var(--border-light); border-radius:var(--radius-md);">
+                                <span style="flex:1; font-weight:500;"><?= htmlspecialchars($item['text'] ?? '') ?></span>
+                                <select name="answers[<?= $q['id'] ?>][<?= $itemIdx ?>]" class="form-control" style="max-width:240px; margin:0;" onchange="markAnswered(<?= $index ?>)" required>
+                                    <option value="">-- Pilih Kategori --</option>
+                                    <?php foreach ($categories as $catIdx => $catName): ?>
+                                        <option value="<?= $catIdx ?>"><?= htmlspecialchars($catName) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php elseif ($questionType === 'match'): ?>
+                    <?php
+                        $matchData = is_array($questionData) ? $questionData : [];
+                        $matchLeft = $matchData['left'] ?? [];
+                        $matchRight = $matchData['right'] ?? [];
+                        $rightShuffled = [];
+                        foreach ($matchRight as $i => $val) {
+                            $rightShuffled[] = ['idx' => $i, 'text' => $val];
+                        }
+                        shuffle($rightShuffled);
+                    ?>
+                    <div class="flex-col gap-3">
+                        <?php foreach ($matchLeft as $leftIdx => $leftVal): ?>
+                            <div style="display:flex; align-items:center; gap:16px; padding:14px 16px; border:1px solid var(--border-light); border-radius:var(--radius-md);">
+                                <span style="flex:1; font-weight:500;"><?= htmlspecialchars($leftVal) ?></span>
+                                <select name="answers[<?= $q['id'] ?>][<?= $leftIdx ?>]" class="form-control" style="max-width:240px; margin:0;" onchange="markAnswered(<?= $index ?>)" required>
+                                    <option value="">-- Pilih Pasangan --</option>
+                                    <?php foreach ($rightShuffled as $r): ?>
+                                        <option value="<?= $r['idx'] ?>"><?= htmlspecialchars($r['text']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="options">
+                        <?php 
+                        if ($questionType === 'true_false') {
+                            $options = [
+                                'A' => ['text' => 'Benar', 'image' => null],
+                                'B' => ['text' => 'Salah', 'image' => null]
+                            ];
+                        } else {
+                            $options = [
+                                'A' => ['text' => $q['option_a'], 'image' => $q['option_a_image'] ?? null],
+                                'B' => ['text' => $q['option_b'], 'image' => $q['option_b_image'] ?? null],
+                                'C' => ['text' => $q['option_c'], 'image' => $q['option_c_image'] ?? null],
+                                'D' => ['text' => $q['option_d'], 'image' => $q['option_d_image'] ?? null]
+                            ];
+                        }
+                        foreach ($options as $letter => $opt): 
+                            if (empty($opt['text']) && empty($opt['image'])) continue;
+                        ?>
+                            <?php if ($questionType === 'multi_select'): ?>
+                                <input type="checkbox" name="answers[<?= $q['id'] ?>][]" id="opt_<?= $q['id'] ?>_<?= $letter ?>" value="<?= $letter ?>" class="option-input" onchange="markAnswered(<?= $index ?>)">
+                            <?php else: ?>
+                                <input type="radio" name="answers[<?= $q['id'] ?>]" id="opt_<?= $q['id'] ?>_<?= $letter ?>" value="<?= $letter ?>" class="option-input" onchange="markAnswered(<?= $index ?>)">
+                            <?php endif; ?>
+                            <label for="opt_<?= $q['id'] ?>_<?= $letter ?>" class="option-label">
+                                <span class="opt-letter"><?= $letter ?></span>
+                                <?php if (!empty($opt['image'])): ?>
+                                    <img src="<?= htmlspecialchars($opt['image']) ?>" alt="Gambar Pilihan" style="max-width: 100px; max-height: 100px; border-radius: var(--radius-sm);">
+                                <?php endif; ?>
+                                <?php if (!empty($opt['text'])): ?>
+                                    <span class="opt-text"><?= htmlspecialchars($opt['text']) ?></span>
+                                <?php endif; ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 
                 <div class="q-nav">
                     <button type="button" class="btn btn-outline" onclick="prevQuestion(<?= $index ?>)" <?= $index === 0 ? 'disabled style="opacity:0;"' : '' ?>>
@@ -176,6 +350,119 @@ ob_start();
 <script>
     const totalQuestions = <?= count($questions) ?>;
     let currentIdx = 0;
+    let draggedItem = null;
+    
+    // Drag and Drop Logic
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize drag and drop for all question cards
+        document.querySelectorAll('.question-card').forEach(card => {
+            const qType = card.getAttribute('data-question-type');
+            if (qType === 'drag_and_drop') {
+                initDragAndDrop(card);
+            }
+        });
+    });
+
+    function initDragAndDrop(card) {
+        const qIndex = Array.from(document.querySelectorAll('.question-card')).indexOf(card);
+        const ddItems = card.querySelectorAll('.dd-item');
+        const dropzones = card.querySelectorAll('.dd-dropzone');
+        
+        ddItems.forEach(item => {
+            item.addEventListener('dragstart', handleDragStart);
+            item.addEventListener('dragend', handleDragEnd);
+        });
+        
+        dropzones.forEach(zone => {
+            zone.addEventListener('dragover', handleDragOver);
+            zone.addEventListener('dragenter', handleDragEnter);
+            zone.addEventListener('dragleave', handleDragLeave);
+            zone.addEventListener('drop', handleDrop);
+        });
+    }
+    
+    function handleDragStart(e) {
+        draggedItem = this;
+        this.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', this.getAttribute('data-pair-idx'));
+        e.dataTransfer.setData('type', this.getAttribute('data-type'));
+    }
+    
+    function handleDragEnd() {
+        this.classList.remove('dragging');
+    }
+    
+    function handleDragOver(e) {
+        e.preventDefault();
+    }
+    
+    function handleDragEnter(e) {
+        e.preventDefault();
+        this.classList.add('highlight');
+    }
+    
+    function handleDragLeave() {
+        this.classList.remove('highlight');
+    }
+    
+    function handleDrop(e) {
+        e.preventDefault();
+        this.classList.remove('highlight');
+        
+        if (!draggedItem) return;
+        
+        // Check if this dropzone accepts this type of item
+        const zoneType = this.getAttribute('data-type');
+        const itemType = draggedItem.getAttribute('data-type');
+        
+        if (zoneType !== itemType) {
+            return; // Don't allow dropping wrong type
+        }
+        
+        // If dropzone already has an item, move it back to original container
+        const existingItems = this.querySelectorAll('.dd-item');
+        existingItems.forEach(item => {
+            const containerId = item.getAttribute('data-type') === 'image' ? 
+                'dd-images-' + currentIdx : 'dd-answers-' + currentIdx;
+            document.getElementById(containerId).appendChild(item);
+        });
+        
+        // Remove placeholder if present
+        const placeholder = this.querySelector('.placeholder');
+        if (placeholder) {
+            placeholder.remove();
+        }
+        
+        // Add dragged item to dropzone
+        this.appendChild(draggedItem);
+        
+        // Update hidden input
+        updateDdAnswer(currentIdx);
+        markAnswered(currentIdx);
+    }
+    
+    function updateDdAnswer(qIndex) {
+        const card = document.getElementById('q-card-' + qIndex);
+        const qId = card.getAttribute('data-question-id');
+        const pairZones = card.querySelectorAll('.dd-pair-zone');
+        
+        const pairs = [];
+        pairZones.forEach(pairZone => {
+            const imageDropzone = pairZone.querySelector('[data-type="image"]');
+            const answerDropzone = pairZone.querySelector('[data-type="answer"]');
+            const imageItem = imageDropzone?.querySelector('.dd-item');
+            const answerItem = answerDropzone?.querySelector('.dd-item');
+            
+            if (imageItem && answerItem) {
+                pairs.push({
+                    'image-idx': imageItem.getAttribute('data-pair-idx'),
+                    'answer-idx': answerItem.getAttribute('data-pair-idx')
+                });
+            }
+        });
+        
+        document.getElementById('dd-answer-' + qId).value = JSON.stringify(pairs);
+    }
     
     function showQuestion(idx) {
         document.querySelectorAll('.question-card').forEach(c => c.classList.remove('active'));
@@ -202,13 +489,6 @@ ob_start();
     
     function markAnswered(idx) {
         document.getElementById('q-dot-' + idx).classList.add('answered');
-        
-        // Auto next after slight delay (optional, UX enhancement)
-        setTimeout(() => {
-            if (idx < totalQuestions - 1) {
-                nextQuestion(idx);
-            }
-        }, 300);
     }
     
     function submitQuiz() {

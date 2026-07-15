@@ -190,11 +190,15 @@ ob_start();
             
             <!-- Results Area -->
             <div id="results-area" style="display: none; margin-top: 30px; border-top: 1px solid var(--border-light); padding-top: 24px;">
-                <div class="flex-between mb-3">
+                <div class="flex-between mb-3 flex-wrap" style="gap: 12px;">
                     <h3 style="margin: 0;">Hasil Perhitungan <span id="res-type" class="text-primary"></span></h3>
-                    <button class="btn btn-sm btn-outline text-success" onclick="saveCalculation()" id="btn-save">
-                        <i class='bx bx-save'></i> Simpan Hasil
-                    </button>
+                    
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="pattern-name" class="form-control form-control-sm" placeholder="Nama Pola (Opsional)" style="width: 200px;">
+                        <button class="btn btn-sm btn-outline text-success" onclick="saveCalculation()" id="btn-save">
+                            <i class='bx bx-save'></i> Simpan Hasil
+                        </button>
+                    </div>
                 </div>
                 
                 <div id="results-content">
@@ -221,21 +225,64 @@ ob_start();
                 <?php else: ?>
                     <ul style="list-style: none; margin: 0; padding: 0;">
                         <?php foreach ($history as $h): ?>
-                        <li style="padding: 12px 16px; border-bottom: 1px solid var(--border-light);">
-                            <div class="flex-between mb-1">
-                                <span class="font-medium text-sm text-primary"><?= ucfirst($h['pattern_type']) ?></span>
-                                <span class="text-xs text-muted"><?= date('d M', strtotime($h['created_at'])) ?></span>
+                        <?php 
+                        $meas = json_decode($h['measurements'], true);
+                        if (is_string($meas)) $meas = json_decode($meas, true);
+                        $jsonMeas = htmlspecialchars(json_encode($meas), ENT_QUOTES, 'UTF-8');
+                        $pName = htmlspecialchars($h['pattern_name'] ?? '');
+                        ?>
+                        <li style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); cursor: pointer; transition: background 0.2s;" 
+                            class="hover-bg-light history-item" 
+                            data-id="<?= $h['id'] ?>"
+                            data-type="<?= $h['pattern_type'] ?>"
+                            data-name="<?= htmlspecialchars($h['pattern_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                            data-meas="<?= htmlspecialchars(json_encode($meas), ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="flex-between mb-1 pointer-events-none">
+                                <span class="font-medium text-sm text-primary">
+                                    <?= !empty($h['pattern_name']) ? htmlspecialchars($h['pattern_name']) : ucfirst($h['pattern_type']) ?>
+                                </span>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span class="text-xs text-muted"><?= date('d M', strtotime($h['created_at'])) ?></span>
+                                    <button class="delete-btn" onclick="deleteHistory(event, <?= $h['id'] ?>)" title="Hapus Riwayat">
+                                        <i class='bx bx-trash'></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="text-xs text-muted truncate">
+                            <div class="text-xs text-muted truncate pointer-events-none">
                                 <?php 
-                                $meas = json_decode($h['measurements'], true);
-                                $keys = array_keys($meas);
                                 echo "LB: " . ($meas['b_lb'] ?? '-') . ", LP: " . ($meas['b_lp'] ?? $meas['r_lp'] ?? '-'); 
                                 ?>
                             </div>
                         </li>
                         <?php endforeach; ?>
                     </ul>
+                    
+                    <style>
+                        .hover-bg-light:hover { background: rgba(0,0,0,0.02); }
+                        html[data-theme='dark'] .hover-bg-light:hover { background: rgba(255,255,255,0.05); }
+                        .pointer-events-none { pointer-events: none; }
+                        .history-item .delete-btn {
+                            opacity: 0;
+                            transition: opacity 0.2s;
+                            padding: 2px 6px;
+                            font-size: 11px;
+                            border-radius: 4px;
+                            border: 1px solid var(--danger-300, #fca5a5);
+                            color: var(--danger-600, #dc2626);
+                            background: transparent;
+                            cursor: pointer;
+                            flex-shrink: 0;
+                        }
+                        .history-item:hover .delete-btn {
+                            opacity: 1;
+                        }
+                        .history-item .delete-btn:hover {
+                            background: var(--danger-50, #fef2f2);
+                        }
+                        html[data-theme='dark'] .history-item .delete-btn:hover {
+                            background: rgba(220,38,38,0.15);
+                        }
+                    </style>
                 <?php endif; ?>
             </div>
         </div>
@@ -257,8 +304,11 @@ ob_start();
     let currentDataType = '';
     let currentMeasurements = {};
     let currentResults = {};
+    let currentEditId = null;
 
     function switchCalc(type) {
+        currentEditId = null; // Reset edit mode if they switch tab
+        document.getElementById('pattern-name').value = '';
         document.querySelectorAll('.p-tab').forEach(b => b.classList.remove('active'));
         event.currentTarget.classList.add('active');
         
@@ -371,20 +421,85 @@ ob_start();
         showResults('lengan', 'Lengan Dasar', measurements, results);
     }
     
+    // Bind click events for history items
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.history-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                // Ignore if clicked on the delete button
+                if (e.target.closest('.delete-btn')) return;
+                
+                const el = e.currentTarget;
+                const id = el.getAttribute('data-id');
+                const type = el.getAttribute('data-type');
+                const name = el.getAttribute('data-name');
+                const measStr = el.getAttribute('data-meas');
+                let meas = {};
+                try {
+                    meas = JSON.parse(measStr);
+                } catch(err) {
+                    console.error('Failed to parse measurements', err);
+                }
+                loadHistory(id, type, name, meas);
+            });
+        });
+    });
+
+    function loadHistory(id, type, name, measurements) {
+        currentEditId = id;
+        
+        // Switch tab visually without resetting edit mode
+        document.querySelectorAll('.p-tab').forEach(b => b.classList.remove('active'));
+        // Map type to tab label
+        const tabType = type === 'badan' || type === 'badan_atas' ? 'badan' : type;
+        const tabEl = document.querySelector(`.p-tab[onclick="switchCalc('${tabType}')"]`);
+        if (tabEl) tabEl.classList.add('active');
+        
+        document.querySelectorAll('.calc-section').forEach(s => s.style.display = 'none');
+        const formSection = document.getElementById('form-' + tabType);
+        if (formSection) formSection.style.display = 'block';
+        hideResults();
+        
+        // Populate inputs
+        for (const [key, value] of Object.entries(measurements)) {
+            const el = document.getElementById(key);
+            if (el) el.value = value;
+        }
+        
+        // Populate name
+        document.getElementById('pattern-name').value = name;
+        
+        // Auto calculate
+        if (type === 'badan') calculateBadan();
+        else if (type === 'rok') calculateRok();
+        else if (type === 'lengan') calculateLengan();
+        
+        // Restore currentEditId because switchCalc (if called) would reset it
+        currentEditId = id;
+    }
+    
     async function saveCalculation() {
         const btn = document.getElementById('btn-save');
         btn.disabled = true;
         btn.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i> Menyimpan...';
         
         try {
+            const payload = {
+                pattern_type: currentDataType,
+                measurements: currentMeasurements,
+                results: currentResults
+            };
+            
+            const patternName = document.getElementById('pattern-name').value.trim();
+            if (patternName) payload.pattern_name = patternName;
+            
+            if (currentEditId) {
+                payload.id = currentEditId;
+            }
+
             const response = await fetch('<?= APP_URL ?>/public/api/pattern_save.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    pattern_type: currentDataType,
-                    measurements: currentMeasurements,
-                    results: currentResults
-                })
+                body: JSON.stringify(payload)
             });
             
             const data = await response.json();
@@ -402,6 +517,52 @@ ob_start();
             alert('Terjadi kesalahan jaringan.');
             btn.disabled = false;
             btn.innerHTML = '<i class="bx bx-save"></i> Coba Lagi';
+        }
+    }
+    async function deleteHistory(e, id) {
+        e.stopPropagation(); // Don't trigger the loadHistory click
+        if (!confirm('Hapus riwayat hitungan ini? Tindakan ini tidak bisa dibatalkan.')) return;
+        
+        const listItem = e.target.closest('.history-item');
+        const btn = e.target.closest('.delete-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bx bx-loader-alt bx-spin"></i>';
+        
+        try {
+            const res = await fetch('<?= APP_URL ?>/public/api/pattern_delete.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Animate and remove item
+                listItem.style.transition = 'opacity 0.3s, max-height 0.3s';
+                listItem.style.overflow = 'hidden';
+                listItem.style.opacity = '0';
+                listItem.style.maxHeight = '0';
+                setTimeout(() => {
+                    listItem.remove();
+                    // If no items left, show empty message
+                    const ul = document.querySelector('.history-item');
+                    if (!ul) {
+                        document.querySelector('.card-body.p-0').innerHTML = '<p class="text-center text-muted text-sm py-4 m-0">Belum ada riwayat tersimpan.</p>';
+                    }
+                }, 350);
+                // Clear edit mode if the deleted item was being edited
+                if (currentEditId == id) {
+                    currentEditId = null;
+                    document.getElementById('pattern-name').value = '';
+                }
+            } else {
+                alert(data.message || 'Gagal menghapus.');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bx bx-trash"></i>';
+            }
+        } catch (err) {
+            alert('Terjadi kesalahan jaringan.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bx bx-trash"></i>';
         }
     }
 </script>

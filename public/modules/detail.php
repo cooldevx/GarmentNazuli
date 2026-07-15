@@ -36,26 +36,10 @@ $videos = VideoTutorial::byModule($id);
 
 $pageTitle = $module['title'];
 
-// Add specific styles for content viewing
-$extraCss = "
+// Add block-editor CSS for .module-content article rendering + page-specific styles
+$extraCss = '
+<link rel="stylesheet" href="' . ASSET_URL . '/css/block-editor.css">
 <style>
-    .module-content {
-        line-height: 1.8;
-        font-size: 16px;
-        color: var(--text-secondary);
-    }
-    .module-content h2, .module-content h3 {
-        color: var(--text-primary);
-        margin-top: 24px;
-        margin-bottom: 16px;
-    }
-    .module-content ul, .module-content ol {
-        margin-bottom: 24px;
-        padding-left: 24px;
-    }
-    .module-content p {
-        margin-bottom: 20px;
-    }
     .module-header-img {
         width: 100%;
         height: 300px;
@@ -88,7 +72,7 @@ $extraCss = "
         color: var(--gray-500);
     }
 </style>
-";
+';
 
 ob_start();
 ?>
@@ -113,7 +97,7 @@ ob_start();
             </div>
         </div>
         
-        <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+        <?php if ($user['role'] === 'teacher'): ?>
             <div style="display: flex; gap: 8px;">
                 <a href="<?= APP_URL ?>/public/modules/edit.php?id=<?= $module['id'] ?>" class="btn btn-outline">
                     <i class='bx bx-edit'></i> Edit Modul
@@ -130,6 +114,12 @@ ob_start();
             <div class="card-body">
                 <?php if ($module['thumbnail']): ?>
                     <img src="<?= thumbnailUrl($module['thumbnail']) ?>" alt="<?= htmlspecialchars($module['title']) ?>" class="module-header-img">
+                <?php endif; ?>
+                
+                <?php if ($module['description']): ?>
+                    <div style="padding: 16px 20px; background: var(--bg-secondary); border-radius: var(--radius-md); margin-bottom: 24px; border-left: 3px solid var(--primary-400);">
+                        <p style="margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.6;"><?= htmlspecialchars($module['description']) ?></p>
+                    </div>
                 <?php endif; ?>
                 
                 <div class="module-content">

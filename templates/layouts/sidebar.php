@@ -263,15 +263,15 @@ function isActive($path) {
         </div>
         
         <div class="menu-item <?= isActive('/quiz/') ? 'active' : '' ?>">
-            <a href="<?= APP_URL ?>/public/quiz/history.php" class="menu-link">
-                <i class='bx bx-task menu-icon'></i>
-                <span class="menu-text">Kuis & Evaluasi</span>
+            <a href="<?= APP_URL ?>/public/quiz/<?= $user['role'] === 'teacher' ? 'manage.php' : 'history.php' ?>" class="menu-link">
+                <i class='bx <?= $user['role'] === 'teacher' ? 'bx-list-check' : 'bx-task' ?> menu-icon'></i>
+                <span class="menu-text"><?= $user['role'] === 'teacher' ? 'Kelola Kuis' : 'Kuis & Evaluasi' ?></span>
             </a>
         </div>
         
         <div class="menu-header">INFORMASI</div>
         
-        <?php if ($user['role'] === 'student' || $user['role'] === 'admin'): ?>
+        <?php if ($user['role'] === 'student'): ?>
         <div class="menu-item <?= isActive('/reports/') ? 'active' : '' ?>">
             <a href="<?= APP_URL ?>/public/reports/learning-report.php" class="menu-link">
                 <i class='bx bx-bar-chart-alt-2 menu-icon'></i>
@@ -280,7 +280,7 @@ function isActive($path) {
         </div>
         <?php endif; ?>
         
-        <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+        <?php if ($user['role'] === 'teacher'): ?>
         <div class="menu-item <?= isActive('/reports/students') ? 'active' : '' ?>">
             <a href="<?= APP_URL ?>/public/reports/student-progress.php" class="menu-link">
                 <i class='bx bx-group menu-icon'></i>

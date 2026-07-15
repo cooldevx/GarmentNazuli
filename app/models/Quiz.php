@@ -60,14 +60,15 @@ class Quiz {
     
     public static function create($data) {
         return Database::insert(
-            "INSERT INTO quizzes (module_id, title, description, teacher_id, time_limit, passing_score, max_attempts, shuffle_questions, is_active, is_published) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO quizzes (module_id, title, description, teacher_id, time_limit, passing_score, max_attempts, shuffle_questions, is_active, is_published, game_reading_time, game_answer_time) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $data['module_id'] ?? null, $data['title'], $data['description'] ?? '',
                 $data['teacher_id'], $data['time_limit'] ?? 30,
                 $data['passing_score'] ?? 70, $data['max_attempts'] ?? 3,
                 $data['shuffle_questions'] ?? 0, $data['is_active'] ?? 1,
-                $data['is_published'] ?? 0
+                $data['is_published'] ?? 0, 
+                $data['game_reading_time'] ?? 5, $data['game_answer_time'] ?? 10
             ]
         );
     }

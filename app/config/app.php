@@ -99,9 +99,9 @@ define('ITEMS_PER_PAGE', 12);
 // ============================================
 // Role Constants
 // ============================================
-define('ROLE_ADMIN', 'admin');
 define('ROLE_TEACHER', 'teacher');
 define('ROLE_STUDENT', 'student');
+define('TEACHER_EMAIL_DOMAIN', '@gurugarmentnazuli.com');
 
 // ============================================
 // Include required files
@@ -179,10 +179,10 @@ function hasRole($role) {
 }
 
 /**
- * Check if current user is admin
+ * Check if current user is teacher (teacher = admin, has full access)
  */
 function isAdmin() {
-    return hasRole(ROLE_ADMIN);
+    return isTeacher();
 }
 
 /**
@@ -372,7 +372,6 @@ function difficultyLabel($level) {
  */
 function roleLabel($role) {
     $labels = [
-        'admin' => 'Administrator',
         'teacher' => 'Guru',
         'student' => 'Siswa'
     ];

@@ -13,7 +13,7 @@ $user = currentUser();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
     $id = intval($_POST['id']);
     $quiz = Quiz::find($id);
-    if ($quiz && ($user['role'] === 'admin' || $quiz['teacher_id'] === $user['id'])) {
+    if ($quiz && ($quiz['teacher_id'] === $user['id'])) {
         Quiz::delete($id);
         setFlash('success', 'Kuis berhasil dihapus.');
     }
@@ -27,11 +27,7 @@ $query = "SELECT q.*, m.title as module_title,
           FROM quizzes q 
           LEFT JOIN modules m ON q.module_id = m.id";
 
-if ($user['role'] !== 'admin') {
-    $quizzes = Database::fetchAll($query . " WHERE q.teacher_id = ? ORDER BY q.created_at DESC", [$user['id']]);
-} else {
-    $quizzes = Database::fetchAll($query . " ORDER BY q.created_at DESC", []);
-}
+$quizzes = Database::fetchAll($query . " WHERE q.teacher_id = ? ORDER BY q.created_at DESC", [$user['id']]);
 
 $pageTitle = 'Kelola Kuis';
 
@@ -94,6 +90,16 @@ ob_start();
                         </td>
                         <td>
                             <div style="display: flex; gap: 8px;">
+                                <?php if ($q['question_count'] > 0): ?>
+                                    <a href="<?= APP_URL ?>/public/quiz/game.php?id=<?= $q['id'] ?>" class="btn btn-sm btn-outline" title="Preview Mini Game" style="color: #38bdf8; border-color: #38bdf8;" target="_blank">
+                                        🎮
+                                    </a>
+                                <?php endif; ?>
+                                <?php if ($q['attempt_count'] > 0): ?>
+                                    <a href="<?= APP_URL ?>/public/quiz/results.php?id=<?= $q['id'] ?>" class="btn btn-sm btn-outline text-green-600" title="Lihat Hasil">
+                                        <i class='bx bx-bar-chart'></i>
+                                    </a>
+                                <?php endif; ?>
                                 <a href="<?= APP_URL ?>/public/quiz/edit.php?id=<?= $q['id'] ?>" class="btn btn-sm btn-outline text-primary" title="Edit">
                                     <i class='bx bx-edit'></i>
                                 </a>

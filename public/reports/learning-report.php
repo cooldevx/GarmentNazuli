@@ -14,10 +14,10 @@ $targetId = $user['id'];
 $isViewingOther = false;
 $targetUser = $user;
 
-if ($user['role'] === 'admin' && isset($_GET['user_id'])) {
+if ($user['role'] === 'teacher' && isset($_GET['user_id'])) {
     $targetId = intval($_GET['user_id']);
     require_once APP_PATH . '/models/User.php';
-    $targetUser = User::findById($targetId);
+    $targetUser = User::find($targetId);
     if (!$targetUser) {
         setFlash('danger', 'Pengguna tidak ditemukan.');
         redirectBack();
@@ -30,23 +30,17 @@ $stats = ReportController::getStudentStats($targetId);
 // Format chart data for JS
 $chartLabels = [];
 $chartValues = [];
-$days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-// Fill last 7 days
-for ($i = 6; $i >= 0; $i--) {
-    $date = date('Y-m-d', strtotime("-$i days"));
-    $dayName = $days[date('w', strtotime($date))];
-    $chartLabels[] = $dayName;
-    
-    // Find value for this date
-    $val = 0;
-    foreach ($stats['chart_data'] as $d) {
-        if ($d['date'] === $date) {
-            $val = round($d['seconds'] / 60); // In minutes
-            break;
-        }
+// Quiz progress data
+if (!empty($stats['quiz_progress'])) {
+    foreach ($stats['quiz_progress'] as $qp) {
+        $chartLabels[] = date('d M', strtotime($qp['date']));
+        $chartValues[] = round($qp['avg_score'], 1);
     }
-    $chartValues[] = $val;
+} else {
+    // Empty state
+    $chartLabels = ['Belum ada kuis'];
+    $chartValues = [0];
 }
 
 $pageTitle = 'Laporan Belajar';
@@ -65,26 +59,38 @@ document.addEventListener("DOMContentLoaded", function() {
     const textColor = style.getPropertyValue("--text-secondary").trim() || "#64748b";
     
     const chart = new Chart(ctx, {
-        type: "bar",
+        type: "line",
         data: {
             labels: ' . json_encode($chartLabels) . ',
             datasets: [{
-                label: "Waktu Belajar (Menit)",
+                label: "Rata-rata Nilai",
                 data: ' . json_encode($chartValues) . ',
-                backgroundColor: primaryColor,
-                borderRadius: 4,
-                barThickness: 30
+                borderColor: primaryColor,
+                backgroundColor: "rgba(124, 58, 237, 0.1)",
+                borderWidth: 3,
+                pointBackgroundColor: primaryColor,
+                pointRadius: 4,
+                fill: true,
+                tension: 0.3
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { display: false }
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return "Nilai: " + context.raw;
+                        }
+                    }
+                }
             },
             scales: {
                 y: {
                     beginAtZero: true,
+                    max: 100,
                     grid: { color: "rgba(0,0,0,0.05)" },
                     ticks: { color: textColor }
                 },
@@ -115,7 +121,7 @@ ob_start();
     <div>
         <h2>Laporan Aktivitas Belajar</h2>
         <?php if ($isViewingOther): ?>
-            <p class="text-muted m-0">Melihat laporan dari: <strong><?= htmlspecialchars($targetUser['name']) ?></strong></p>
+            <p class="text-muted m-0">Melihat statistik dan laporan belajar dari: <strong><?= htmlspecialchars($targetUser['name']) ?></strong></p>
         <?php else: ?>
             <p class="text-muted m-0">Pantau perkembangan dan statistik pembelajaran Anda.</p>
         <?php endif; ?>
@@ -131,35 +137,28 @@ ob_start();
     <div class="flex-col gap-4">
         <!-- Overview Stats -->
         <div class="grid grid-2" style="gap: 16px;">
-            <div class="card">
+            <div class="card" style="background: var(--primary-50); border-color: var(--primary-200);">
                 <div class="card-body flex-between">
                     <div>
-                        <div class="text-sm text-muted mb-1">Total Waktu Belajar</div>
-                        <div style="font-size: 24px; font-weight: 700; color: var(--text-primary);">
-                            <?php 
-                            $h = floor($stats['total_time'] / 3600);
-                            $m = floor(($stats['total_time'] % 3600) / 60);
-                            echo "{$h}j {$m}m";
-                            ?>
-                        </div>
-                    </div>
-                    <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--primary-100); color: var(--primary-600); display: flex; align-items: center; justify-content: center; font-size: 24px;">
-                        <i class='bx bx-time'></i>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="card">
-                <div class="card-body flex-between">
-                    <div>
-                        <div class="text-sm text-muted mb-1">Rata-rata Nilai Kuis</div>
-                        <div style="font-size: 24px; font-weight: 700; color: <?= $stats['avg_score'] >= 70 ? 'var(--success)' : 'var(--danger)' ?>;">
+                        <div class="text-sm text-primary font-medium mb-1">Rata-rata Nilai Kuis</div>
+                        <div style="font-size: 28px; font-weight: 700; color: var(--primary-700);">
                             <?= number_format($stats['avg_score'], 1) ?>
                         </div>
                     </div>
-                    <div style="width: 48px; height: 48px; border-radius: 50%; background: <?= $stats['avg_score'] >= 70 ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)' ?>; color: <?= $stats['avg_score'] >= 70 ? 'var(--success)' : 'var(--danger)' ?>; display: flex; align-items: center; justify-content: center; font-size: 24px;">
-                        <i class='bx bx-chart'></i>
+                    <i class='bx bx-chart text-primary' style="font-size: 40px; opacity: 0.5;"></i>
+                </div>
+            </div>
+            
+            <div class="card" style="background: var(--warning-50); border-color: var(--warning-200);">
+                <div class="card-body flex-between">
+                    <div>
+                        <div class="text-sm text-warning font-medium mb-1">Peringkat Kelas</div>
+                        <div style="font-size: 28px; font-weight: 700; color: var(--warning-700);">
+                            #<?= $stats['rank'] ?: '-' ?>
+                        </div>
+                        <div class="text-xs text-warning" style="opacity:0.8">dari <?= $stats['total_ranked'] ?> siswa</div>
                     </div>
+                    <i class='bx bx-trophy text-warning' style="font-size: 40px; opacity: 0.5;"></i>
                 </div>
             </div>
         </div>
@@ -167,7 +166,7 @@ ob_start();
         <!-- Chart -->
         <div class="card">
             <div class="card-header">
-                <h3>Aktivitas 7 Hari Terakhir</h3>
+                <h3>Grafik Perkembangan Nilai Kuis</h3>
             </div>
             <div class="card-body">
                 <div style="height: 300px;">
@@ -179,7 +178,7 @@ ob_start();
         <!-- Recent History -->
         <div class="card">
             <div class="card-header">
-                <h3>Aktivitas Terakhir</h3>
+                <h3>Riwayat Belajar Terakhir</h3>
             </div>
             <div class="card-body p-0">
                 <?php
@@ -221,6 +220,17 @@ ob_start();
     
     <!-- Sidebar -->
     <div class="flex-col gap-4">
+        <?php if ($isViewingOther): ?>
+        <div class="card text-center" style="border-top: 4px solid var(--primary-500);">
+            <div class="card-body">
+                <img src="<?= avatarUrl($targetUser['photo'] ?? null) ?>" alt="Avatar" class="avatar" style="width: 100px; height: 100px; margin: 0 auto 16px; border: 4px solid var(--bg-alt);">
+                <h3 style="font-size: 20px; margin-bottom: 4px;"><?= htmlspecialchars($targetUser['name']) ?></h3>
+                <p class="text-muted text-sm mb-1"><?= htmlspecialchars($targetUser['email']) ?></p>
+                <div class="badge badge-success mt-2">Siswa Aktif</div>
+            </div>
+        </div>
+        <?php endif; ?>
+        
         <div class="card text-center">
             <div class="card-body">
                 <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--warning); color: white; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 16px; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);">
@@ -231,8 +241,18 @@ ob_start();
                 
                 <hr style="border: none; border-top: 1px solid var(--border-light); margin: 20px 0;">
                 
+                <div style="text-align: left; margin-bottom: 12px;">
+                    <div class="flex-between mb-1">
+                        <span class="text-sm font-medium">Progres Modul</span>
+                        <span class="text-sm font-bold text-primary"><?= $stats['module_progress'] ?>%</span>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: var(--border-light); border-radius: 4px; overflow: hidden;">
+                        <div style="width: <?= $stats['module_progress'] ?>%; height: 100%; background: var(--primary-500); border-radius: 4px;"></div>
+                    </div>
+                </div>
+
                 <div class="flex-between">
-                    <span class="text-sm text-muted">Total Kuis</span>
+                    <span class="text-sm text-muted">Kuis Diselesaikan</span>
                     <span class="font-bold"><?= $stats['total_quizzes'] ?></span>
                 </div>
             </div>
@@ -241,12 +261,16 @@ ob_start();
         <?php if ($stats['avg_score'] < 70 && $stats['total_quizzes'] > 0): ?>
             <div class="alert alert-warning">
                 <i class='bx bx-info-circle'></i>
-                <div style="font-size: 13px;">Rata-rata nilai kuis Anda di bawah 70. Disarankan untuk mengulang kembali materi yang telah dipelajari.</div>
+                <div style="font-size: 13px;">
+                    <?= $isViewingOther ? 'Rata-rata nilai kuis siswa ini di bawah 70. Siswa perlu mengulang materi.' : 'Rata-rata nilai kuis Anda di bawah 70. Disarankan untuk mengulang kembali materi yang telah dipelajari.' ?>
+                </div>
             </div>
         <?php elseif ($stats['avg_score'] >= 85): ?>
             <div class="alert alert-success">
                 <i class='bx bx-medal'></i>
-                <div style="font-size: 13px;">Luar biasa! Pemahaman Anda sangat baik. Pertahankan prestasinya.</div>
+                <div style="font-size: 13px;">
+                    <?= $isViewingOther ? 'Luar biasa! Pemahaman siswa ini sangat baik.' : 'Luar biasa! Pemahaman Anda sangat baik. Pertahankan prestasinya.' ?>
+                </div>
             </div>
         <?php endif; ?>
     </div>

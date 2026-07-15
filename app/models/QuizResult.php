@@ -106,4 +106,11 @@ class QuizResult {
                 WHERE qr.user_id = ? ORDER BY qr.completed_at DESC";
         return Database::fetchAll($sql, [$userId]);
     }
+    
+    public static function getLatestByUser($userId, $quizId) {
+        return Database::fetch(
+            "SELECT * FROM quiz_results WHERE user_id = ? AND quiz_id = ? ORDER BY completed_at DESC LIMIT 1",
+            [$userId, $quizId]
+        );
+    }
 }

@@ -90,7 +90,7 @@ class ModuleController {
         
         // Check permission (Admin or owner)
         $user = currentUser();
-        if ($user['role'] !== 'admin' && $module['teacher_id'] !== $user['id']) {
+        if ($module['teacher_id'] !== $user['id']) {
             setFlash('danger', 'Anda tidak memiliki akses untuk mengedit modul ini.');
             redirect('/public/modules/list.php');
         }
@@ -163,7 +163,7 @@ class ModuleController {
         }
         
         $user = currentUser();
-        if ($user['role'] !== 'admin' && $module['teacher_id'] !== $user['id']) {
+        if ($module['teacher_id'] !== $user['id']) {
             setFlash('danger', 'Anda tidak memiliki akses.');
             redirectBack();
         }

@@ -63,9 +63,6 @@ class AuthController {
 
         // Redirect by role
         switch ($user['role']) {
-            case 'admin':
-                redirect('/public/dashboard/admin.php');
-                break;
             case 'teacher':
                 redirect('/public/dashboard/teacher.php');
                 break;
@@ -112,11 +109,15 @@ class AuthController {
             redirect('/public/register.php');
         }
 
+        // Determine role based on email domain
+        $isTeacher = str_ends_with(strtolower($email), strtolower(TEACHER_EMAIL_DOMAIN));
+        $role = $isTeacher ? 'teacher' : 'student';
+
         // Create user
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
         $userId = Database::insert(
-            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'student')",
-            [$name, $email, $hashedPassword]
+            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
+            [$name, $email, $hashedPassword, $role]
         );
 
         // Create default settings for user

@@ -29,17 +29,17 @@ ob_start();
             
             <div class="form-group">
                 <label for="app_name" class="form-label">Nama Aplikasi</label>
-                <input type="text" id="app_name" name="app_name" class="form-control" value="<?= htmlspecialchars(Setting::get('app_name', 'Garment Nazuli')) ?>" required>
+                <input type="text" id="app_name" name="app_name" class="form-control" value="<?= htmlspecialchars(Setting::get('app_name', null, 'Garment Nazuli') ?? '') ?>" required>
             </div>
             
             <div class="form-group">
                 <label for="app_description" class="form-label">Deskripsi Singkat</label>
-                <textarea id="app_description" name="app_description" class="form-control" rows="3"><?= htmlspecialchars(Setting::get('app_description', 'Aplikasi pembelajaran pembuatan tata busana digital.')) ?></textarea>
+                <textarea id="app_description" name="app_description" class="form-control" rows="3"><?= htmlspecialchars(Setting::get('app_description', null, 'Aplikasi pembelajaran pembuatan tata busana digital.') ?? '') ?></textarea>
             </div>
             
             <div class="form-group">
                 <label for="contact_email" class="form-label">Email Kontak Admin</label>
-                <input type="email" id="contact_email" name="contact_email" class="form-control" value="<?= htmlspecialchars(Setting::get('contact_email', 'admin@garmentnazuli.com')) ?>" required>
+                <input type="email" id="contact_email" name="contact_email" class="form-control" value="<?= htmlspecialchars(Setting::get('contact_email', null, 'admin@garmentnazuli.com') ?? '') ?>" required>
             </div>
             
             <hr class="my-4" style="border-color: var(--border-light);">
@@ -47,12 +47,12 @@ ob_start();
             <h4 class="mb-3">Fitur Sistem</h4>
             
             <div class="form-group form-check" style="margin-bottom: 12px;">
-                <input type="checkbox" id="enable_registration" name="enable_registration" value="1" <?= Setting::get('enable_registration', '1') === '1' ? 'checked' : '' ?>>
+                <input type="checkbox" id="enable_registration" name="enable_registration" value="1" <?= Setting::get('enable_registration', null, '1') === '1' ? 'checked' : '' ?>>
                 <label for="enable_registration">Buka Pendaftaran Siswa Baru</label>
             </div>
             
             <div class="form-group form-check" style="margin-bottom: 24px;">
-                <input type="checkbox" id="ai_chatbot_enabled" name="ai_chatbot_enabled" value="1" <?= Setting::get('ai_chatbot_enabled', '1') === '1' ? 'checked' : '' ?>>
+                <input type="checkbox" id="ai_chatbot_enabled" name="ai_chatbot_enabled" value="1" <?= Setting::get('ai_chatbot_enabled', null, '1') === '1' ? 'checked' : '' ?>>
                 <label for="ai_chatbot_enabled">Aktifkan Asisten AI (Chatbot)</label>
             </div>
             

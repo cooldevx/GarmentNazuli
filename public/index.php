@@ -7,8 +7,7 @@ require_once dirname(__DIR__) . '/app/config/app.php';
 // If logged in, redirect to dashboard
 if (isLoggedIn()) {
     $user = currentUser();
-    if ($user['role'] === 'admin') redirect('/public/dashboard/admin.php');
-    else if ($user['role'] === 'teacher') redirect('/public/dashboard/teacher.php');
+    if ($user['role'] === 'teacher') redirect('/public/dashboard/teacher.php');
     else redirect('/public/dashboard/student.php');
 }
 ?>

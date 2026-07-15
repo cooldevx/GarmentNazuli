@@ -142,7 +142,7 @@ class VideoController {
         }
         
         $user = currentUser();
-        if ($user['role'] !== 'admin' && $video['teacher_id'] !== $user['id']) {
+        if ($video['teacher_id'] !== $user['id']) {
             setFlash('danger', 'Anda tidak memiliki akses.');
             redirect('/public/videos/manage.php');
         }
@@ -271,7 +271,7 @@ class VideoController {
         }
         
         $user = currentUser();
-        if ($user['role'] !== 'admin' && $video['teacher_id'] !== $user['id']) {
+        if ($video['teacher_id'] !== $user['id']) {
             setFlash('danger', 'Anda tidak memiliki akses.');
             redirectBack();
         }

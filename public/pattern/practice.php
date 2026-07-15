@@ -20,21 +20,31 @@ $pageTitle = 'Latihan Menggambar Pola';
 
 $extraCss = "
 <style>
-    .canvas-container {
+    .canvas-viewport {
         position: relative;
         width: 100%;
         height: 600px;
-        background: white;
         border: 2px solid var(--border-light);
         border-radius: var(--radius-md);
-        overflow: hidden;
+        overflow: auto;
+        background: var(--gray-100);
+    }
+    
+    html[data-theme='dark'] .canvas-viewport {
+        background: var(--gray-900);
+    }
+    
+    .canvas-workspace {
+        position: relative;
+        background: white;
         cursor: crosshair;
         background-image: linear-gradient(var(--gray-200) 1px, transparent 1px),
                           linear-gradient(90deg, var(--gray-200) 1px, transparent 1px);
         background-size: 20px 20px; /* Grid background */
+        transform-origin: top left;
     }
     
-    html[data-theme='dark'] .canvas-container {
+    html[data-theme='dark'] .canvas-workspace {
         background-color: var(--gray-800);
         background-image: linear-gradient(var(--gray-700) 1px, transparent 1px),
                           linear-gradient(90deg, var(--gray-700) 1px, transparent 1px);
@@ -144,10 +154,17 @@ ob_start();
     <!-- Left: Canvas Workspace -->
     <div style="grid-column: 1 / -1; @media(min-width: 992px) { grid-column: span 1; }">
         <div class="toolbar">
+            <button class="tool-btn" data-tool="pan" title="Geser Kanvas (Pan)"><i class='bx bx-hand'></i></button>
             <button class="tool-btn active" data-tool="pen" title="Pensil Bebas"><i class='bx bx-pencil'></i></button>
-            <button class="tool-btn" data-tool="line" title="Garis Lurus"><i class='bx bx-minus'></i></button>
-            <button class="tool-btn" data-tool="curve" title="Garis Lengkung (Panggul/Kerung)"><i class='bx bx-shape-circle'></i></button>
+            <button class="tool-btn" data-tool="polygon" title="Pena Pola (Vektor)"><i class='bx bx-vector'></i></button>
             <button class="tool-btn" data-tool="eraser" title="Penghapus"><i class='bx bx-eraser'></i></button>
+            <button class="tool-btn" id="btn-undo" title="Urungkan (Undo)" onclick="undo()" type="button"><i class='bx bx-undo'></i></button>
+            
+            <div style="width: 1px; height: 24px; background: var(--border-light); margin: 0 8px;"></div>
+            
+            <button class="btn btn-sm btn-ghost" onclick="setZoom(currentZoom - 0.2)" title="Zoom Out"><i class='bx bx-zoom-out'></i></button>
+            <span id="zoom-val" class="text-xs font-medium" style="min-width: 40px; text-align: center;">100%</span>
+            <button class="btn btn-sm btn-ghost" onclick="setZoom(currentZoom + 0.2)" title="Zoom In"><i class='bx bx-zoom-in'></i></button>
             
             <div style="width: 1px; height: 24px; background: var(--border-light); margin: 0 8px;"></div>
             
@@ -163,11 +180,41 @@ ob_start();
             <div style="width: 1px; height: 24px; background: var(--border-light); margin: 0 8px;"></div>
             
             <button class="btn btn-sm btn-ghost" onclick="toggleGrid()" id="btn-grid"><i class='bx bx-grid-alt'></i> Sembunyikan Grid</button>
+            
+            <div style="width: 1px; height: 24px; background: var(--border-light); margin: 0 8px;"></div>
+            
+            <input type="file" id="image-upload" accept="image/*" style="display: none;" onchange="loadImage(event)">
+            <button class="btn btn-sm btn-outline" onclick="document.getElementById('image-upload').click()" title="Sisipkan Gambar untuk Dijiplak"><i class='bx bx-image-add'></i> Gambar</button>
+            
+            <div id="image-controls" style="display: none; align-items: center; gap: 8px;">
+                <label for="image-opacity" class="text-xs text-muted m-0" style="margin-bottom:0;">Opasitas:</label>
+                <input type="range" id="image-opacity" min="10" max="100" value="50" style="width: 60px;" onchange="updateOpacity(this.value)" oninput="updateOpacity(this.value)">
+                <button class="btn btn-sm btn-ghost text-danger" onclick="removeImage()" title="Hapus Gambar" style="padding: 2px 6px;"><i class='bx bx-trash'></i></button>
+            </div>
         </div>
         
-        <div class="canvas-container" id="canvas-container">
-            <canvas id="grid-canvas"></canvas>
-            <canvas id="drawing-canvas"></canvas>
+        <div id="polygon-controls" style="display: none; padding: 8px 12px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: 16px; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <span class="text-sm text-muted"><i class='bx bx-info-circle'></i> <b>Pena Pola:</b> Klik kanvas untuk titik baru.</span>
+            
+            <div style="display: flex; background: var(--bg-secondary); border-radius: var(--radius-sm); border: 1px solid var(--border-light); overflow: hidden; margin-left: 12px;">
+                <button class="btn btn-sm poly-mode-btn" style="background: var(--primary-100); color: var(--primary-700);" id="pmode-edit" onclick="setPolyMode('edit')"><i class='bx bx-move'></i> Geser & Gambar</button>
+                <button class="btn btn-sm poly-mode-btn" id="pmode-add" onclick="setPolyMode('add')"><i class='bx bx-plus'></i> Tambah Titik</button>
+                <button class="btn btn-sm poly-mode-btn" id="pmode-del" onclick="setPolyMode('del')"><i class='bx bx-minus'></i> Hapus Titik</button>
+            </div>
+            
+            <div style="flex-grow: 1;"></div>
+            <button class="btn btn-sm btn-ghost text-danger" onclick="cancelPolygon()">Batal</button>
+            <button class="btn btn-sm btn-primary" onclick="finishPolygon()"><i class='bx bx-check'></i> Terapkan Garis</button>
+        </div>
+        
+        <div class="canvas-viewport" id="viewport">
+            <div id="workspace-wrapper" style="width: 2000px; height: 2000px; transform-origin: top left;">
+                <div class="canvas-workspace" id="canvas-container" style="width: 2000px; height: 2000px;">
+                    <canvas id="grid-canvas" width="2000" height="2000"></canvas>
+                    <canvas id="drawing-canvas" width="2000" height="2000"></canvas>
+                    <img id="trace-image" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 100%; max-height: 100%; z-index: 1; opacity: 0.5; display: none; pointer-events: none;">
+                </div>
+            </div>
         </div>
         
         <div class="text-xs text-muted mt-2">
@@ -281,30 +328,34 @@ ob_start();
     const canvas = document.getElementById('drawing-canvas');
     const ctx = canvas.getContext('2d');
     
-    // Resize canvas to fit container
-    function resizeCanvas() {
-        canvas.width = container.clientWidth;
-        canvas.height = container.clientHeight;
-        
-        // Background white needed for image export
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        
-        // Reset stroke properties after resize
+    let currentZoom = 1;
+    function setZoom(newZoom) {
+        currentZoom = Math.max(0.2, Math.min(newZoom, 4));
+        document.getElementById('zoom-val').innerText = Math.round(currentZoom * 100) + '%';
+        document.getElementById('canvas-container').style.transform = `scale(${currentZoom})`;
+        document.getElementById('workspace-wrapper').style.width = `${2000 * currentZoom}px`;
+        document.getElementById('workspace-wrapper').style.height = `${2000 * currentZoom}px`;
+    }
+
+    // Initialize canvas once (no resize needed for universal canvas)
+    function initCanvas() {
         ctx.strokeStyle = document.getElementById('color-picker').value;
         ctx.lineWidth = document.getElementById('line-width').value;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        
+        // Center the viewport initially
+        const viewport = document.getElementById('viewport');
+        viewport.scrollLeft = (2000 - viewport.clientWidth) / 2;
+        viewport.scrollTop = (2000 - viewport.clientHeight) / 2;
     }
-    
-    window.addEventListener('resize', resizeCanvas);
     
     // Grid background toggle
     let showGrid = true;
     function toggleGrid() {
         showGrid = !showGrid;
         if (showGrid) {
-            container.style.backgroundImage = 'linear-gradient(var(--gray-200) 1px, transparent 1px), linear-gradient(90deg, var(--gray-200) 1px, transparent 1px)';
+            container.style.backgroundImage = '';
             document.getElementById('btn-grid').innerHTML = "<i class='bx bx-grid-alt'></i> Sembunyikan Grid";
         } else {
             container.style.backgroundImage = 'none';
@@ -319,28 +370,191 @@ ob_start();
     let startY = 0;
     let savedImageData = null; // For shape previewing
     
+    // Polygon State (Vector Tool)
+    let pathNodes = []; // array of {x, y}
+    let pathControls = []; // array of {x, y, isManual}
+    let activeNode = -1;
+    let activeControl = -1;
+    let polygonSavedImageData = null;
+    let polyMode = 'edit'; // 'edit', 'add', 'del'
+    let polyHistory = [];
+    
+    function setPolyMode(mode) {
+        polyMode = mode;
+        document.querySelectorAll('.poly-mode-btn').forEach(b => {
+            b.style.background = 'transparent';
+            b.style.color = 'inherit';
+        });
+        const activeBtn = document.getElementById('pmode-' + mode);
+        activeBtn.style.background = 'var(--primary-100)';
+        activeBtn.style.color = 'var(--primary-700)';
+    }
+
+    function savePolyHistory() {
+        polyHistory.push({
+            nodes: JSON.parse(JSON.stringify(pathNodes)),
+            controls: JSON.parse(JSON.stringify(pathControls))
+        });
+        if (polyHistory.length > 20) polyHistory.shift();
+    }
+
+    // History State for Undo
+    let canvasHistory = [];
+    const maxHistory = 20;
+    
+    function saveHistoryState() {
+        if (canvasHistory.length >= maxHistory) {
+            canvasHistory.shift();
+        }
+        canvasHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    }
+    
+    function undo() {
+        if (currentTool === 'polygon') {
+            if (polyHistory.length > 0) {
+                let state = polyHistory.pop();
+                pathNodes = state.nodes;
+                pathControls = state.controls;
+                drawPolygonOverlay();
+            }
+            return;
+        }
+        if (canvasHistory.length > 0) {
+            const previousState = canvasHistory.pop();
+            ctx.putImageData(previousState, 0, 0);
+            if (currentTool === 'polygon') {
+                polygonSavedImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                drawPolygonOverlay();
+            }
+        }
+    }
+    
     // Setup Tools
     document.querySelectorAll('.tool-btn').forEach(btn => {
         btn.addEventListener('click', function() {
+            if (currentTool === 'polygon' && this.dataset.tool !== 'polygon') {
+                if (pathNodes.length > 0) finishPolygon();
+                document.getElementById('polygon-controls').style.display = 'none';
+            }
+            
             document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
             this.classList.add('active');
             currentTool = this.dataset.tool;
+            
+            container.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
+            
+            if (currentTool === 'polygon') {
+                document.getElementById('polygon-controls').style.display = 'flex';
+                polygonSavedImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                pathNodes = [];
+                pathControls = [];
+                polyHistory = [];
+                setPolyMode('edit');
+            }
         });
     });
     
     document.getElementById('color-picker').addEventListener('change', function() {
         if (currentTool !== 'eraser') ctx.strokeStyle = this.value;
+        if (currentTool === 'polygon') drawPolygonOverlay();
     });
     
     document.getElementById('line-width').addEventListener('change', function() {
         ctx.lineWidth = this.value;
+        if (currentTool === 'polygon') drawPolygonOverlay();
     });
+
+    // Polygon functions
+    function finishPolygon() {
+        if (pathNodes.length === 0) return;
+        saveHistoryState();
+        ctx.putImageData(polygonSavedImageData, 0, 0);
+        drawPolygonPath(false); // Draw without handles
+        pathNodes = [];
+        pathControls = [];
+        polyHistory = [];
+        activeNode = -1;
+        activeControl = -1;
+        polygonSavedImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    }
+    
+    function cancelPolygon() {
+        if (polygonSavedImageData) ctx.putImageData(polygonSavedImageData, 0, 0);
+        pathNodes = [];
+        pathControls = [];
+        polyHistory = [];
+        activeNode = -1;
+        activeControl = -1;
+    }
+
+    function drawPolygonPath(showHandles = true) {
+        if (pathNodes.length === 0) return;
+        ctx.lineWidth = document.getElementById('line-width').value;
+        ctx.strokeStyle = document.getElementById('color-picker').value;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalCompositeOperation = "source-over";
+        
+        ctx.beginPath();
+        ctx.moveTo(pathNodes[0].x, pathNodes[0].y);
+        
+        for (let i = 1; i < pathNodes.length; i++) {
+            let cp = pathControls[i - 1];
+            ctx.quadraticCurveTo(cp.x, cp.y, pathNodes[i].x, pathNodes[i].y);
+        }
+        ctx.stroke();
+        
+        if (showHandles) {
+            // Draw handle guide lines
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = "rgba(150, 150, 150, 0.7)";
+            for (let i = 0; i < pathControls.length; i++) {
+                ctx.beginPath();
+                ctx.moveTo(pathNodes[i].x, pathNodes[i].y);
+                ctx.lineTo(pathControls[i].x, pathControls[i].y);
+                ctx.lineTo(pathNodes[i+1].x, pathNodes[i+1].y);
+                ctx.stroke();
+            }
+
+            // Draw Control Points (Orange)
+            for (let i = 0; i < pathControls.length; i++) {
+                let cp = pathControls[i];
+                ctx.beginPath();
+                ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = "white";
+                ctx.strokeStyle = "#f59e0b";
+                ctx.lineWidth = 2;
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Draw Anchor Nodes (Blue)
+            for (let i = 0; i < pathNodes.length; i++) {
+                ctx.beginPath();
+                ctx.arc(pathNodes[i].x, pathNodes[i].y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = "white";
+                ctx.strokeStyle = "#3b82f6";
+                ctx.lineWidth = 2;
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+    }
+    
+    function drawPolygonOverlay() {
+        if (currentTool !== 'polygon') return;
+        if (polygonSavedImageData) ctx.putImageData(polygonSavedImageData, 0, 0);
+        drawPolygonPath(true);
+    }
     
     // Mouse Events
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
     canvas.addEventListener('mouseup', stopDrawing);
     canvas.addEventListener('mouseout', stopDrawing);
+    canvas.addEventListener('dblclick', function(e) {
+        if (currentTool === 'polygon') finishPolygon();
+    });
     
     // Touch Events for mobile
     canvas.addEventListener('touchstart', handleTouch);
@@ -357,69 +571,224 @@ ob_start();
         canvas.dispatchEvent(mouseEvent);
     }
     
+    let isPanning = false;
+    let panStartX, panStartY, scrollStartX, scrollStartY;
+    let penLastX = 0, penLastY = 0, penPrevMidX = 0, penPrevMidY = 0;
+
     function getMousePos(e) {
         const rect = canvas.getBoundingClientRect();
         return {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top
+            x: (e.clientX - rect.left) / currentZoom,
+            y: (e.clientY - rect.top) / currentZoom
         };
     }
     
     function startDrawing(e) {
-        isDrawing = true;
+        // Only left click or touch
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        
+        if (currentTool === 'pan') {
+            isPanning = true;
+            panStartX = e.clientX;
+            panStartY = e.clientY;
+            scrollStartX = document.getElementById('viewport').scrollLeft;
+            scrollStartY = document.getElementById('viewport').scrollTop;
+            container.style.cursor = 'grabbing';
+            return;
+        }
+
         const pos = getMousePos(e);
+        
+        if (currentTool === 'polygon') {
+            activeNode = -1;
+            activeControl = -1;
+            
+            // 1. Check controls first
+            for (let i = 0; i < pathControls.length; i++) {
+                const dx = pathControls[i].x - pos.x;
+                const dy = pathControls[i].y - pos.y;
+                if (dx*dx + dy*dy <= 64) {
+                    if (polyMode === 'add') {
+                        savePolyHistory();
+                        pathNodes.splice(i + 1, 0, {x: pathControls[i].x, y: pathControls[i].y});
+                        pathControls.splice(i, 1); // remove clicked control
+                        let n1 = pathNodes[i];
+                        let n2 = pathNodes[i+1];
+                        let n3 = pathNodes[i+2];
+                        pathControls.splice(i, 0, {x: (n1.x + n2.x)/2, y: (n1.y + n2.y)/2, isManual: false});
+                        pathControls.splice(i+1, 0, {x: (n2.x + n3.x)/2, y: (n2.y + n3.y)/2, isManual: false});
+                        drawPolygonOverlay();
+                        return;
+                    } else if (polyMode === 'edit') {
+                        savePolyHistory();
+                        activeControl = i;
+                        isDrawing = true;
+                        return;
+                    }
+                }
+            }
+            
+            // 2. Check nodes
+            for (let i = 0; i < pathNodes.length; i++) {
+                const dx = pathNodes[i].x - pos.x;
+                const dy = pathNodes[i].y - pos.y;
+                if (dx*dx + dy*dy <= 64) {
+                    if (polyMode === 'del') {
+                        savePolyHistory();
+                        pathNodes.splice(i, 1);
+                        if (pathNodes.length === 0) {
+                            pathControls = [];
+                        } else if (i === 0) {
+                            pathControls.splice(0, 1);
+                        } else if (i === pathNodes.length) {
+                            pathControls.splice(i - 1, 1);
+                        } else {
+                            pathControls.splice(i - 1, 2, {
+                                x: (pathNodes[i-1].x + pathNodes[i].x)/2,
+                                y: (pathNodes[i-1].y + pathNodes[i].y)/2,
+                                isManual: false
+                            });
+                        }
+                        drawPolygonOverlay();
+                        return;
+                    } else if (polyMode === 'edit') {
+                        savePolyHistory();
+                        activeNode = i;
+                        isDrawing = true;
+                        return;
+                    }
+                }
+            }
+            
+            // 3. Add new node (only if in edit or add mode on empty space)
+            if (polyMode === 'edit' || polyMode === 'add') {
+                savePolyHistory();
+                pathNodes.push({x: pos.x, y: pos.y});
+                if (pathNodes.length > 1) {
+                    let prev = pathNodes[pathNodes.length - 2];
+                    pathControls.push({
+                        x: (prev.x + pos.x) / 2,
+                        y: (prev.y + pos.y) / 2,
+                        isManual: false
+                    });
+                }
+                activeNode = pathNodes.length - 1;
+                isDrawing = true;
+                drawPolygonOverlay();
+            }
+            return;
+        }
+        
+        saveHistoryState();
+        
+        isDrawing = true;
         startX = pos.x;
         startY = pos.y;
-        
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        
-        // Save canvas state before drawing shapes
-        if (currentTool === 'line' || currentTool === 'curve') {
-            savedImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        }
         
         // Set eraser mode
         if (currentTool === 'eraser') {
             ctx.globalCompositeOperation = "destination-out";
             ctx.lineWidth = parseInt(document.getElementById('line-width').value) * 3; // Thicker eraser
+            ctx.fillStyle = "#000000"; // Any color works for erasing
         } else {
             ctx.globalCompositeOperation = "source-over";
             ctx.lineWidth = document.getElementById('line-width').value;
             ctx.strokeStyle = document.getElementById('color-picker').value;
+            ctx.fillStyle = ctx.strokeStyle; // For single click dot
+        }
+        
+        if (currentTool === 'pen' || currentTool === 'eraser') {
+            penLastX = pos.x;
+            penLastY = pos.y;
+            penPrevMidX = pos.x;
+            penPrevMidY = pos.y;
+            
+            // Draw a smooth dot if user just clicks without dragging
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
         }
     }
     
     function draw(e) {
+        if (isPanning && currentTool === 'pan') {
+            const dx = e.clientX - panStartX;
+            const dy = e.clientY - panStartY;
+            document.getElementById('viewport').scrollLeft = scrollStartX - dx;
+            document.getElementById('viewport').scrollTop = scrollStartY - dy;
+            return;
+        }
+
         if (!isDrawing) return;
         const pos = getMousePos(e);
         
+        if (currentTool === 'polygon') {
+            if (activeNode !== -1) {
+                pathNodes[activeNode].x = pos.x;
+                pathNodes[activeNode].y = pos.y;
+                
+                // Keep connected automatic controls centered
+                if (activeNode > 0 && !pathControls[activeNode - 1].isManual) {
+                    pathControls[activeNode - 1].x = (pathNodes[activeNode - 1].x + pathNodes[activeNode].x) / 2;
+                    pathControls[activeNode - 1].y = (pathNodes[activeNode - 1].y + pathNodes[activeNode].y) / 2;
+                }
+                if (activeNode < pathNodes.length - 1 && !pathControls[activeNode].isManual) {
+                    pathControls[activeNode].x = (pathNodes[activeNode].x + pathNodes[activeNode + 1].x) / 2;
+                    pathControls[activeNode].y = (pathNodes[activeNode].y + pathNodes[activeNode + 1].y) / 2;
+                }
+                
+                drawPolygonOverlay();
+            } else if (activeControl !== -1) {
+                pathControls[activeControl].x = pos.x;
+                pathControls[activeControl].y = pos.y;
+                pathControls[activeControl].isManual = true;
+                drawPolygonOverlay();
+            }
+            return;
+        }
+        
         if (currentTool === 'pen' || currentTool === 'eraser') {
-            ctx.lineTo(pos.x, pos.y);
+            const midX = (penLastX + pos.x) / 2;
+            const midY = (penLastY + pos.y) / 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(penPrevMidX, penPrevMidY);
+            ctx.quadraticCurveTo(penLastX, penLastY, midX, midY);
             ctx.stroke();
+            
+            penPrevMidX = midX;
+            penPrevMidY = midY;
+            penLastX = pos.x;
+            penLastY = pos.y;
         } 
-        else if (currentTool === 'line') {
-            // Restore previous state to clear preview line
-            ctx.putImageData(savedImageData, 0, 0);
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            ctx.lineTo(pos.x, pos.y);
-            ctx.stroke();
-        }
-        else if (currentTool === 'curve') {
-            // Simple quadratic curve for armholes/necklines
-            ctx.putImageData(savedImageData, 0, 0);
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            // Control point is corner of bounding box
-            ctx.quadraticCurveTo(startX, pos.y, pos.x, pos.y);
-            ctx.stroke();
-        }
     }
     
     function stopDrawing() {
+        if (isPanning) {
+            isPanning = false;
+            container.style.cursor = 'grab';
+            return;
+        }
+
         if (!isDrawing) return;
         isDrawing = false;
+        
+        if (currentTool === 'polygon') {
+            activeNode = -1;
+            activeControl = -1;
+            return;
+        }
+        
+        if (currentTool === 'pen' || currentTool === 'eraser') {
+            ctx.beginPath();
+            ctx.moveTo(penPrevMidX, penPrevMidY);
+            ctx.lineTo(penLastX, penLastY);
+            ctx.stroke();
+        }
+        
         ctx.closePath();
         // Reset composite operation
         ctx.globalCompositeOperation = "source-over";
@@ -427,14 +796,27 @@ ob_start();
     
     function clearCanvas() {
         if (confirm('Bersihkan seluruh kanvas?')) {
-            ctx.fillStyle = "white";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            saveHistoryState();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
     }
     
     // Save functionality
+    function getExportImageData() {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        const tCtx = tempCanvas.getContext('2d');
+        
+        tCtx.fillStyle = "white";
+        tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        
+        tCtx.drawImage(canvas, 0, 0);
+        return tempCanvas.toDataURL("image/png");
+    }
+
     function openSaveModal() {
-        const dataUrl = canvas.toDataURL("image/png");
+        const dataUrl = getExportImageData();
         document.getElementById('save-preview').src = dataUrl;
         document.getElementById('modal-save').classList.add('active');
     }
@@ -450,7 +832,7 @@ ob_start();
         btn.disabled = true;
         btn.innerHTML = 'Menyimpan...';
         
-        const dataUrl = canvas.toDataURL("image/png");
+        const dataUrl = getExportImageData();
         const type = document.getElementById('save-type').value;
         
         try {
@@ -480,8 +862,36 @@ ob_start();
         }
     }
     
+    // Trace Image Logic
+    const traceImg = document.getElementById('trace-image');
+    const imageControls = document.getElementById('image-controls');
+    
+    function loadImage(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                traceImg.src = e.target.result;
+                traceImg.style.display = 'block';
+                imageControls.style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+    
+    function updateOpacity(val) {
+        traceImg.style.opacity = val / 100;
+    }
+    
+    function removeImage() {
+        traceImg.src = '';
+        traceImg.style.display = 'none';
+        imageControls.style.display = 'none';
+        document.getElementById('image-upload').value = '';
+    }
+
     // Initialize
-    setTimeout(resizeCanvas, 100);
+    setTimeout(initCanvas, 100);
 </script>
 
 <?php

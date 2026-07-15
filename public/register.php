@@ -20,14 +20,14 @@ $pageSubtitle = 'Buat akun baru sebagai siswa';
 ob_start();
 ?>
 
-<form action="<?= APP_URL ?>/public/register.php" method="POST">
+<form action="<?= APP_URL ?>/public/register.php" method="POST" autocomplete="off">
     <?= csrfField() ?>
     
     <div class="form-group">
         <label for="name" class="form-label">Nama Lengkap</label>
         <div style="position: relative;">
             <i class='bx bx-user' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="text" id="name" name="name" class="form-control" placeholder="Masukkan nama lengkap" required style="padding-left: 44px;" value="<?= isset($_POST['name']) ? htmlspecialchars($_POST['name']) : '' ?>">
+            <input type="text" id="name" name="name" class="form-control" placeholder="Masukkan nama lengkap" required style="padding-left: 44px;" value="<?= isset($_POST['name']) ? htmlspecialchars($_POST['name']) : '' ?>" autocomplete="off">
         </div>
     </div>
     
@@ -35,7 +35,7 @@ ob_start();
         <label for="email" class="form-label">Email</label>
         <div style="position: relative;">
             <i class='bx bx-envelope' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="email" id="email" name="email" class="form-control" placeholder="Masukkan email aktif" required style="padding-left: 44px;" value="<?= isset($_POST['email']) ? htmlspecialchars($_POST['email']) : '' ?>">
+            <input type="email" id="email" name="email" class="form-control" placeholder="Masukkan email aktif" required style="padding-left: 44px;" value="<?= isset($_POST['email']) ? htmlspecialchars($_POST['email']) : '' ?>" autocomplete="off">
         </div>
     </div>
     
@@ -43,7 +43,7 @@ ob_start();
         <label for="password" class="form-label">Password</label>
         <div style="position: relative;">
             <i class='bx bx-lock-alt' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="password" id="password" name="password" class="form-control" placeholder="Minimal 6 karakter" required minlength="6" style="padding-left: 44px;">
+            <input type="password" id="password" name="password" class="form-control" placeholder="Minimal 6 karakter" required minlength="6" style="padding-left: 44px;" autocomplete="new-password">
             <i class='bx bx-hide toggle-password' data-target="password" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px; cursor: pointer;"></i>
         </div>
     </div>
@@ -52,7 +52,7 @@ ob_start();
         <label for="confirm_password" class="form-label">Konfirmasi Password</label>
         <div style="position: relative;">
             <i class='bx bx-lock-alt' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Ketik ulang password" required minlength="6" style="padding-left: 44px;">
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Ketik ulang password" required minlength="6" style="padding-left: 44px;" autocomplete="new-password">
             <i class='bx bx-hide toggle-password' data-target="confirm_password" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px; cursor: pointer;"></i>
         </div>
     </div>

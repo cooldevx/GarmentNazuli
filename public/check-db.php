@@ -72,7 +72,7 @@ try {
         // 7. Isi teacher_id dengan user pertama jika ada record kosong
         $emptyTeacher = Database::fetch("SELECT COUNT(*) as cnt FROM video_tutorials WHERE teacher_id IS NULL OR teacher_id = 0");
         if ($emptyTeacher['cnt'] > 0) {
-            $firstUser = Database::fetch("SELECT id FROM users WHERE role IN ('admin', 'teacher') ORDER BY id LIMIT 1");
+            $firstUser = Database::fetch("SELECT id FROM users WHERE role = 'teacher' ORDER BY id LIMIT 1");
             if ($firstUser) {
                 echo "Mengisi `teacher_id` untuk record yang kosong...\n";
                 Database::update("UPDATE video_tutorials SET teacher_id = ? WHERE teacher_id IS NULL OR teacher_id = 0", [$firstUser['id']]);

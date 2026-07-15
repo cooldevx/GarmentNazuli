@@ -27,9 +27,6 @@ class AuthMiddleware {
         if (isLoggedIn()) {
             $user = currentUser();
             switch ($user['role']) {
-                case 'admin':
-                    redirect('/public/dashboard/admin.php');
-                    break;
                 case 'teacher':
                     redirect('/public/dashboard/teacher.php');
                     break;

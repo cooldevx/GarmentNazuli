@@ -21,11 +21,8 @@ if ($user['role'] === 'student') {
     } else {
         $modules = Module::all(true);
     }
-} else if ($user['role'] === 'teacher') {
-    // Teachers see their own
-    $modules = Module::byTeacher($user['id']);
 } else {
-    // Admins see all
+    // Teachers see all modules
     $modules = Module::all(false);
 }
 
@@ -49,7 +46,7 @@ ob_start();
         <p class="text-muted m-0">Eksplorasi materi tata busana dari dasar hingga mahir.</p>
     </div>
     
-    <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+    <?php if ($user['role'] === 'teacher'): ?>
         <a href="<?= APP_URL ?>/public/modules/create.php" class="btn btn-primary">
             <i class='bx bx-plus-circle'></i> Tambah Modul
         </a>
@@ -89,7 +86,7 @@ ob_start();
         <i class='bx bx-book-open empty-icon'></i>
         <h3>Modul Tidak Ditemukan</h3>
         <p>Belum ada modul yang tersedia atau sesuai dengan pencarian Anda.</p>
-        <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+        <?php if ($user['role'] === 'teacher'): ?>
             <a href="<?= APP_URL ?>/public/modules/create.php" class="btn btn-primary mt-2">Buat Modul Pertama</a>
         <?php endif; ?>
     </div>
@@ -133,7 +130,7 @@ ob_start();
                     </div>
                 </div>
                 
-                <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+                <?php if ($user['role'] === 'teacher'): ?>
                 <div class="card-footer" style="padding: 12px 16px; display: flex; justify-content: space-between;">
                     <a href="<?= APP_URL ?>/public/modules/edit.php?id=<?= $m['id'] ?>" class="btn btn-sm btn-outline text-primary">
                         <i class='bx bx-edit'></i> Edit

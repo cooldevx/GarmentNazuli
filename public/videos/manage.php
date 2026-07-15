@@ -32,18 +32,11 @@ $query = "SELECT v.*, m.title as module_title, u.name as teacher_name
           LEFT JOIN modules m ON v.module_id = m.id
           LEFT JOIN users u ON v.teacher_id = u.id";
 
-if ($user['role'] !== 'admin') {
-    $query .= " WHERE v.teacher_id = ?";
-    $videos = Database::fetchAll($query . " ORDER BY v.created_at DESC", [$user['id']]);
-} else {
-    $videos = Database::fetchAll($query . " ORDER BY v.created_at DESC", []);
-}
+$query .= " WHERE v.teacher_id = ?";
+$videos = Database::fetchAll($query . " ORDER BY v.created_at DESC", [$user['id']]);
 
 // Get modules for dropdown
 $modules = Module::byTeacher($user['id']);
-if ($user['role'] === 'admin') {
-    $modules = Module::all(false);
-}
 
 $pageTitle = 'Kelola Video Tutorial';
 
@@ -63,9 +56,6 @@ ob_start();
             <thead>
                 <tr>
                     <th>Thumbnail & Judul</th>
-                    <?php if ($user['role'] === 'admin'): ?>
-                    <th>Guru</th>
-                    <?php endif; ?>
                     <th>Terkait Modul</th>
                     <th>Durasi</th>
                     <th style="width: 150px;">Aksi</th>
@@ -74,7 +64,7 @@ ob_start();
             <tbody>
                 <?php if (empty($videos)): ?>
                 <tr>
-                    <td colspan="<?= $user['role'] === 'admin' ? 5 : 4 ?>" class="text-center py-4 text-muted">Belum ada video tutorial. Klik tombol Tambah Video Baru.</td>
+                    <td colspan="4" class="text-center py-4 text-muted">Belum ada video tutorial. Klik tombol Tambah Video Baru.</td>
                 </tr>
                 <?php else: ?>
                     <?php foreach ($videos as $v): ?>
@@ -96,9 +86,7 @@ ob_start();
                                 </div>
                             </div>
                         </td>
-                        <?php if ($user['role'] === 'admin'): ?>
-                        <td><?= htmlspecialchars($v['teacher_name'] ?? '-') ?></td>
-                        <?php endif; ?>
+
                         <td>
                             <?php if ($v['module_title']): ?>
                                 <span class="badge badge-primary text-xs"><?= htmlspecialchars(truncate($v['module_title'], 30)) ?></span>

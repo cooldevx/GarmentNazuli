@@ -17,7 +17,8 @@
 <!-- Floating AI Chatbot Button (included globally in dashboard if enabled) -->
 <?php 
 require_once APP_PATH . '/models/Setting.php';
-$enableChatbot = Setting::get('enable_chatbot', null, '1');
+// $enableChatbot = Setting::get('enable_chatbot', null, '1');
+$enableChatbot = '0'; // Temporarily disabled by user request
 // Don't show on quiz page
 $isQuizPage = strpos($_SERVER['REQUEST_URI'], '/quiz/take.php') !== false;
 

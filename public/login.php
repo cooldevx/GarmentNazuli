@@ -20,14 +20,14 @@ $pageSubtitle = 'Masuk ke akun Anda untuk mulai belajar';
 ob_start();
 ?>
 
-<form action="<?= APP_URL ?>/public/login.php" method="POST">
+<form action="<?= APP_URL ?>/public/login.php" method="POST" autocomplete="off">
     <?= csrfField() ?>
     
     <div class="form-group">
         <label for="email" class="form-label">Email</label>
         <div style="position: relative;">
             <i class='bx bx-envelope' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="email" id="email" name="email" class="form-control" placeholder="Masukkan email Anda" required style="padding-left: 44px;">
+            <input type="email" id="email" name="email" class="form-control" placeholder="Masukkan email Anda" required style="padding-left: 44px;" autocomplete="off">
         </div>
     </div>
     
@@ -38,7 +38,7 @@ ob_start();
         </div>
         <div style="position: relative;">
             <i class='bx bx-lock-alt' style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px;"></i>
-            <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" required style="padding-left: 44px;">
+            <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" required style="padding-left: 44px;" autocomplete="new-password">
             <i class='bx bx-hide' id="toggle-password" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 20px; cursor: pointer;"></i>
         </div>
     </div>

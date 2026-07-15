@@ -7,8 +7,7 @@ USE `garment_nazuli`;
 -- SEED USERS (password: password123)
 -- ============================================
 INSERT INTO `users` (`name`, `email`, `password`, `role`, `is_active`) VALUES
-('Administrator', 'admin@garmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 1),
-('Ibu Sari Dewi', 'guru@garmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'teacher', 1),
+('Ibu Sari Dewi', 'ibu.sari@gurugarmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'teacher', 1),
 ('Rina Maharani', 'siswa@garmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'student', 1),
 ('Dina Pratiwi', 'dina@garmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'student', 1),
 ('Ayu Lestari', 'ayu@garmentnazuli.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'student', 1);
@@ -35,7 +34,7 @@ INSERT INTO `modules` (`title`, `slug`, `description`, `content`, `category`, `d
 
 <h3>Alat dan Bahan yang Dibutuhkan</h3>
 <p>Untuk memulai belajar tata busana, Anda membutuhkan: pita ukur, penggaris pola, gunting kain, jarum, benang, mesin jahit, dan kain praktek.</p>', 
-'dasar', 'beginner', 2, 1, 1),
+'dasar', 'beginner', 1, 1, 1),
 
 ('Teknik Mengambil Ukuran Badan', 'teknik-mengambil-ukuran-badan',
 'Pelajari cara mengambil ukuran tubuh yang benar untuk membuat pola busana yang pas.',
@@ -62,7 +61,7 @@ INSERT INTO `modules` (`title`, `slug`, `description`, `content`, `category`, `d
 <li><strong>Panjang Bahu (PBh)</strong> - Dari batas leher sampai ujung bahu</li>
 <li><strong>Lingkar Leher (LLh)</strong> - Melingkar pada pangkal leher</li>
 </ol>', 
-'dasar', 'beginner', 2, 2, 1),
+'dasar', 'beginner', 1, 2, 1),
 
 ('Pola Dasar Badan Atas (Bodice)', 'pola-dasar-badan-atas',
 'Membuat pola dasar badan atas wanita dengan metode konstruksi pola.',
@@ -87,7 +86,7 @@ INSERT INTO `modules` (`title`, `slug`, `description`, `content`, `category`, `d
 <p>3. Tentukan titik pinggang dan badan</p>
 <p>4. Buat garis leher depan: turun 1/6 LLh + 0.5 cm, ke samping 1/6 LLh + 0.5 cm</p>
 <p>5. Buat kupnat depan: 3 cm dari tengah muka, panjang kupnat = PM - 5 cm</p>', 
-'pola', 'intermediate', 2, 3, 1),
+'pola', 'intermediate', 1, 3, 1),
 
 ('Pola Dasar Rok', 'pola-dasar-rok',
 'Teknik membuat pola dasar rok dengan berbagai model.',
@@ -109,7 +108,7 @@ INSERT INTO `modules` (`title`, `slug`, `description`, `content`, `category`, `d
 <li>Tinggi Panggul (TPa)</li>
 <li>Panjang Rok (PR)</li>
 </ul>',
-'pola', 'intermediate', 2, 4, 1),
+'pola', 'intermediate', 1, 4, 1),
 
 ('Teknik Menjahit Dasar', 'teknik-menjahit-dasar',
 'Mempelajari berbagai teknik menjahit dasar yang wajib dikuasai.',
@@ -126,7 +125,7 @@ INSERT INTO `modules` (`title`, `slug`, `description`, `content`, `category`, `d
 
 <h3>Penggunaan Mesin Jahit</h3>
 <p>Pelajari cara mengoperasikan mesin jahit dengan benar: memasang jarum, mengisi benang, mengatur tegangan benang, dan mengenal berbagai jenis sepatu mesin jahit.</p>',
-'menjahit', 'beginner', 2, 5, 1);
+'menjahit', 'beginner', 1, 5, 1);
 
 -- ============================================
 -- SEED VIDEO TUTORIALS
@@ -142,9 +141,9 @@ INSERT INTO `video_tutorials` (`module_id`, `title`, `description`, `video_url`,
 -- SEED QUIZZES
 -- ============================================
 INSERT INTO `quizzes` (`module_id`, `title`, `description`, `teacher_id`, `time_limit`, `passing_score`, `is_active`) VALUES
-(1, 'Kuis Pengenalan Tata Busana', 'Uji pemahaman Anda tentang dasar-dasar tata busana.', 2, 15, 70, 1),
-(2, 'Kuis Teknik Mengambil Ukuran', 'Kuis tentang cara mengambil ukuran badan yang benar.', 2, 20, 70, 1),
-(3, 'Kuis Pola Dasar Badan Atas', 'Uji pengetahuan Anda tentang pola dasar badan atas.', 2, 25, 70, 1);
+(1, 'Kuis Pengenalan Tata Busana', 'Uji pemahaman Anda tentang dasar-dasar tata busana.', 1, 15, 70, 1),
+(2, 'Kuis Teknik Mengambil Ukuran', 'Kuis tentang cara mengambil ukuran badan yang benar.', 1, 20, 70, 1),
+(3, 'Kuis Pola Dasar Badan Atas', 'Uji pengetahuan Anda tentang pola dasar badan atas.', 1, 25, 70, 1);
 
 -- ============================================
 -- SEED QUESTIONS

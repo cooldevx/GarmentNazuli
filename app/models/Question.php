@@ -22,13 +22,18 @@ class Question {
     
     public static function create($data) {
         return Database::insert(
-            "INSERT INTO questions (quiz_id, question_text, question_image, option_a, option_b, option_c, option_d, correct_answer, explanation, points, order_num) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO questions (quiz_id, question_text, question_image, question_type, question_data, option_a, option_a_image, option_b, option_b_image, option_c, option_c_image, option_d, option_d_image, option_e, option_f, correct_answer, allow_partial_score, explanation, points, order_num) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $data['quiz_id'], $data['question_text'], $data['question_image'] ?? null,
-                $data['option_a'], $data['option_b'], $data['option_c'], $data['option_d'],
-                $data['correct_answer'], $data['explanation'] ?? null,
-                $data['points'] ?? 10, $data['order_num'] ?? 0
+                $data['question_type'] ?? 'multiple_choice', $data['question_data'] ?? null,
+                $data['option_a'], $data['option_a_image'] ?? null,
+                $data['option_b'], $data['option_b_image'] ?? null,
+                $data['option_c'], $data['option_c_image'] ?? null,
+                $data['option_d'], $data['option_d_image'] ?? null,
+                $data['option_e'] ?? null, $data['option_f'] ?? null,
+                $data['correct_answer'], $data['allow_partial_score'] ?? 0,
+                $data['explanation'] ?? null, $data['points'] ?? 10, $data['order_num'] ?? 0
             ]
         );
     }

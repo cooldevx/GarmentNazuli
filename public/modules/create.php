@@ -14,36 +14,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $pageTitle = 'Tambah Modul Baru';
 
-// Add TinyMCE for rich text editing
-$extraJs = '
-<script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+// Load block editor assets
+$extraCss = '<link rel="stylesheet" href="' . ASSET_URL . '/css/block-editor.css">';
+$extraJs = '<script src="' . ASSET_URL . '/js/block-editor.js"></script>
 <script>
-  tinymce.init({
-    selector: "#content",
-    height: 500,
-    menubar: false,
-    plugins: [
-      "advlist", "autolink", "lists", "link", "image", "charmap", "preview",
-      "anchor", "searchreplace", "visualblocks", "code", "fullscreen",
-      "insertdatetime", "media", "table", "help", "wordcount"
-    ],
-    toolbar: "undo redo | blocks | " +
-    "bold italic textcolor | alignleft aligncenter " +
-    "alignright alignjustify | bullist numlist outdent indent | " +
-    "removeformat | help",
-    content_style: "body { font-family:Inter,sans-serif; font-size:16px }",
-    skin: document.documentElement.getAttribute("data-theme") === "dark" ? "oxide-dark" : "oxide",
-    content_css: document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "default",
-    setup: function(editor) {
-        // Listen for theme changes to update tinymce
-        window.addEventListener("themeChanged", function(e) {
-            // Note: In a real app, destroying and re-initing TinyMCE might be needed,
-            // or using an iframe CSS injection. This is a simplified approach.
-        });
-    }
-  });
-</script>
-';
+document.addEventListener("DOMContentLoaded", function() {
+    new BlockEditor("#block-editor-container", "#content-hidden");
+});
+</script>';
 
 ob_start();
 ?>
@@ -75,11 +53,17 @@ ob_start();
                         <label for="description" class="form-label">Deskripsi Singkat</label>
                         <textarea id="description" name="description" class="form-control" style="min-height: 80px;" placeholder="Tuliskan deskripsi singkat tentang modul ini (maksimal 200 karakter)"></textarea>
                     </div>
-                    
-                    <div class="form-group">
-                        <label for="content" class="form-label">Isi Materi</label>
-                        <textarea id="content" name="content"></textarea>
-                    </div>
+                </div>
+            </div>
+            
+            <!-- Block Editor for Content -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Isi Materi</h3>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <input type="hidden" name="content" id="content-hidden">
+                    <div id="block-editor-container"></div>
                 </div>
             </div>
         </div>

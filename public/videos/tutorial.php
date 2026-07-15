@@ -47,7 +47,7 @@ ob_start();
         <p class="text-muted m-0">Belajar dari demonstrasi visual langkah demi langkah.</p>
     </div>
     
-    <?php if ($user['role'] === 'teacher' || $user['role'] === 'admin'): ?>
+    <?php if ($user['role'] === 'teacher'): ?>
         <a href="<?= APP_URL ?>/public/videos/manage.php" class="btn btn-outline text-primary">
             <i class='bx bx-cog'></i> Kelola Video
         </a>
